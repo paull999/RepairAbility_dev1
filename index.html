@@ -64,6 +64,14 @@ h1{font-size:26px;letter-spacing:-.02em;margin:0 auto 0 0;font-weight:800}
 .nofilt .flt,.nofilt tr.cfrow{display:none!important}
 .msel{position:relative;display:inline-block}.msel>button.in{width:auto;min-width:170px;text-align:left;cursor:pointer;background:#fff}.mselp{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:270px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px}.mselp label{display:flex!important;flex-direction:row!important;gap:8px;align-items:center;justify-content:flex-start;text-align:left;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:14px;margin:0;font-weight:400;white-space:nowrap}.mselp label:hover{background:#eef3f2}.mselp input[type=checkbox]{width:16px!important;height:16px;flex:none;margin:0;padding:0}.mselc{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;text-align:right}.mselc .btn{width:auto;display:inline-block}.warnbox{background:color-mix(in srgb,var(--urgent) 12%,var(--panel));color:var(--urgent);border:1px solid var(--urgent);border-radius:8px;padding:10px 14px;font-weight:600;margin:0 0 12px}
 .jsearch{margin-bottom:14px}.jsearch .in{width:100%;font-size:16px;padding:11px 14px}
+.covhd{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}.covhd h2{margin:0!important}.dcard .covhd label{display:flex;flex-direction:row;gap:8px;align-items:center;font-size:14px}
+.covcap{color:var(--mute);font-size:13px;margin:0 0 12px}.covwrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.covmap{position:relative;flex:1 1 420px;max-width:660px;height:740px;background:#dbe7f1;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.covmap svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}.covmap svg path{stroke:#fff;stroke-opacity:.7;stroke-width:.5;vector-effect:non-scaling-stroke}
+.covbtns{position:absolute;top:10px;right:10px;display:grid;gap:6px}.covbtns button{width:38px;height:38px;padding:0;font-size:20px;line-height:1;background:var(--panel)}
+.covtip{position:absolute;pointer-events:none;background:#111c;color:#fff;border-radius:6px;padding:6px 9px;font-size:13px;max-width:260px;z-index:2}
+.covside{flex:1 1 260px;min-width:240px;display:grid;gap:16px}.covkey{display:grid;gap:6px}.covkey div{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;font-size:14px}.covkey i{display:block;width:22px;height:16px;border-radius:3px;border:1px solid #0003}
+.covlow{display:grid;gap:4px}.covlow button{display:flex;justify-content:space-between;gap:10px;text-align:left;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;color:inherit;cursor:pointer}.covlow button:hover{border-color:var(--s-sch)}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
 .dtile{text-align:left;background:var(--panel);border:1px solid var(--line);border-left-width:5px;border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit}
 button.dtile{cursor:pointer}button.dtile:hover,button.dtile:focus-visible{outline:2px solid var(--s-sch);outline-offset:1px}
@@ -191,7 +199,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 437</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 438</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -538,6 +546,55 @@ function refresh(){const open=D.jobs.filter(j=>!CLOSED.includes(j.status));
   const b=$('#nav b');if(b)b.textContent=open.length}
 
 let DASHT=[];
+let CVM=null;
+const COVC=['#c62f3b','#e8782a','#e6b422','#9bcf3f','#4fd06b','#8dffb4'],COVL=['No coverage (0 servicers)','1 servicer','2 servicers','3 servicers','4 servicers','5 or more servicers'];
+function covModel(){if(CVM)return CVM;const M=pcData(),keys=Object.keys(M).filter(k=>k!=='_vb'),n=keys.length,bb=[],byArea={},areas={},pk=keys.map(k=>pcParse(k));
+  keys.forEach((k,i)=>{let x=0,y=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const re=/([MlLz])([^MlLz]*)/g;let m;
+    while((m=re.exec(M[k]))){const c=m[1];if(c==='z')continue;const nums=(m[2].match(/-?\d*\.?\d+/g)||[]).map(Number);
+      for(let j=0;j+1<nums.length;j+=2){if(c==='M'||c==='L'){x=nums[j];y=nums[j+1]}else{x+=nums[j];y+=nums[j+1]}if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    bb[i]=[x0,y0,x1,y1];const a=pk[i]?pk[i].a:k.replace(/\d.*/,'');(byArea[a]=byArea[a]||[]).push(i);const A=areas[a]||(areas[a]=[1e9,1e9,-1e9,-1e9]);A[0]=Math.min(A[0],x0);A[1]=Math.min(A[1],y0);A[2]=Math.max(A[2],x1);A[3]=Math.max(A[3],y1)});
+  return CVM={M,keys,n,bb,byArea,areas,pk}}
+function covCalc(jt){const g=covModel(),cnt=new Uint16Array(g.n),who=[],stamp=new Int32Array(g.n).fill(-1);
+  const orgs=D.orgs.filter(o=>o.orgType==='Servicer'&&o.status!=='Inactive'&&orgInsured(o)&&(!jt||skillOK(o,jt)));
+  orgs.forEach((o,oi)=>(o.pcRanges||[]).forEach(r=>{const f=pcParse(String(r.from||'').toUpperCase().replace(/\s+/g,''));if(!f)return;const list=g.byArea[f.a];if(!list)return;
+    const to=String(r.to||'').toUpperCase().replace(/\s+/g,''),t=f.n!=null&&to?pcParse(to):null,hi=t&&t.n!=null&&t.a===f.a?t.n*100+(t.k%100?t.k%100:99):null;
+    for(const i of list){const p=g.pk[i];let hit;if(f.n==null)hit=true;else if(!to)hit=!!p&&p.k===f.k;else hit=hi!=null&&!!p&&p.k>=f.k&&p.k<=hi;if(hit&&stamp[i]!==oi){stamp[i]=oi;cnt[i]++;(who[i]||(who[i]=[])).push(o.name)}}}));
+  return{cnt,who,nOrgs:orgs.length}}
+function covMapHtml(){const jts=[...D.jobTypes].sort((a,b)=>String(a.name).localeCompare(b.name));
+  return`<section class="dcard" style="margin-top:16px"><div class="covhd"><h2>Servicer coverage by postcode</h2><label>Job type<select class="in" id="covjt" style="width:auto;min-width:180px"><option value="">All job types</option>${jts.map(t=>`<option value="${esc(t.id)}"${V.covjt===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label></div>
+  <p class="covcap" id="covcap"></p>
+  <div class="covwrap"><div class="covmap" id="covmap"><svg id="covsvg" role="img" aria-label="Map of servicer coverage across the UK by postcode district"></svg><div class="covbtns"><button type="button" class="btn ghost" data-covz="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-covz="out" aria-label="Zoom out">&minus;</button><button type="button" class="btn ghost" data-covz="reset" aria-label="Show the whole UK" style="font-size:13px">UK</button></div><div class="covtip" id="covtip" hidden></div></div>
+  <div class="covside"><div><h2 style="font-size:15px;margin:0 0 8px">Key</h2><div class="covkey" id="covkey"></div></div><div id="covsum" style="font-size:14px"></div><div><h2 style="font-size:15px;margin:0 0 8px">Areas with gaps</h2><div class="covlow" id="covlow"></div></div></div></div></section>`}
+function initCovMap(){const svg=$('#covsvg');if(!svg)return;const g=covModel(),M=g.M,vb0=(M._vb||'-851 -10978 1065 2025').split(' ').map(Number);let vb=vb0.slice();
+  svg.innerHTML=`<g id="covd">${g.keys.map((k,i)=>`<path data-i="${i}" d="${M[k]}" fill="#ccc"/>`).join('')}</g><g id="covl" pointer-events="none" text-anchor="middle" fill="#fff" font-weight="700" style="paint-order:stroke" stroke="#000b" stroke-linejoin="round"></g>`;
+  const paths=[...svg.querySelectorAll('#covd path')],lab=svg.querySelector('#covl');let C=null,raf=0;
+  const scale=()=>{const r=svg.getBoundingClientRect();return{r,s:Math.max(vb[2]/r.width,vb[3]/r.height)}};
+  const labels=()=>{raf=0;const{r,s}=scale(),z=vb0[2]/vb[2],cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2,hw=r.width*s/2,hh=r.height*s/2,x0=cx-hw,x1=cx+hw,y0=cy-hh,y1=cy+hh,dist=z>=3.2,out=[];
+    const fs=(dist?12:12)*s,minW=(dist?30:22)*s;
+    const add=(name,b)=>{const w=b[2]-b[0];if(w<minW)return;const mx=(b[0]+b[2])/2,my=(b[1]+b[3])/2;if(mx<x0||mx>x1||my<y0||my>y1)return;out.push(`<text x="${mx.toFixed(1)}" y="${(my+fs*.35).toFixed(1)}" font-size="${fs.toFixed(2)}" stroke-width="${(fs*.28).toFixed(2)}">${esc(name)}</text>`)};
+    if(dist)g.keys.forEach((k,i)=>add(k,g.bb[i]));else for(const a in g.areas)add(a,g.areas[a]);lab.innerHTML=out.join('')};
+  const set=()=>{svg.setAttribute('viewBox',vb.join(' '));if(!raf)raf=requestAnimationFrame(labels)};
+  const pt=e=>{const{r,s}=scale(),ox=(r.width-vb[2]/s)/2,oy=(r.height-vb[3]/s)/2;return[vb[0]+(e.clientX-r.left-ox)*s,vb[1]+(e.clientY-r.top-oy)*s,s]};
+  const zoom=(f,px,py)=>{const nw=Math.max(vb0[2]/120,Math.min(vb0[2],vb[2]*f)),k=nw/vb[2];if(px==null){px=vb[0]+vb[2]/2;py=vb[1]+vb[3]/2}vb=[px-(px-vb[0])*k,py-(py-vb[1])*k,nw,vb[3]*k];set()};
+  svg.addEventListener('wheel',e=>{e.preventDefault();const p=pt(e);zoom(e.deltaY<0?.8:1.25,p[0],p[1])},{passive:false});
+  let dr=null,moved=false;svg.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,vb:vb.slice()};moved=false;svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing'});
+  const tip=$('#covtip'),wrap=$('#covmap');
+  svg.addEventListener('pointermove',e=>{if(dr){const s=scale().s;if(Math.abs(e.clientX-dr.x)+Math.abs(e.clientY-dr.y)>3)moved=true;vb=[dr.vb[0]-(e.clientX-dr.x)*s,dr.vb[1]-(e.clientY-dr.y)*s,vb[2],vb[3]];set();tip.hidden=true;return}
+    const el=document.elementFromPoint(e.clientX,e.clientY),i=el&&el.dataset&&el.dataset.i;if(i==null||!C){tip.hidden=true;return}const n=C.cnt[i],w=C.who[i]||[];
+    tip.innerHTML='<strong>'+esc(g.keys[i])+'</strong> · '+(n?n+' servicer'+(n===1?'':'s'):'no coverage')+(w.length?'<br>'+esc(w.slice(0,6).join(', ')+(w.length>6?' and '+(w.length-6)+' more':'')):'');tip.hidden=false;const wr=wrap.getBoundingClientRect();tip.style.left=Math.min(e.clientX-wr.left+14,wr.width-tip.offsetWidth-6)+'px';tip.style.top=Math.max(4,e.clientY-wr.top-tip.offsetHeight-10)+'px'});
+  svg.addEventListener('pointerup',()=>{dr=null;svg.style.cursor=''});svg.addEventListener('pointerleave',()=>{tip.hidden=true});
+  const fit=b=>{const{r}=scale(),ar=r.width/r.height,pad=Math.max(b[2]-b[0],b[3]-b[1])*.15+6;let w=b[2]-b[0]+pad*2,h=b[3]-b[1]+pad*2;if(w/h<ar)w=h*ar;else h=w/ar;vb=[(b[0]+b[2])/2-w/2,(b[1]+b[3])/2-h/2,w,h];set()};
+  document.querySelectorAll('[data-covz]').forEach(b=>b.onclick=()=>{const a=b.dataset.covz;if(a==='in')zoom(.6);else if(a==='out')zoom(1/.6);else{vb=vb0.slice();set()}});
+  const paint=()=>{const jt=V.covjt?D.jobTypes.find(t=>t.id===V.covjt):null;C=covCalc(jt);const bins=[0,0,0,0,0,0];
+    paths.forEach((p,i)=>{const b=Math.min(5,C.cnt[i]);bins[b]++;p.setAttribute('fill',COVC[b])});
+    $('#covkey').innerHTML=COVC.map((c,i)=>`<div><i style="background:${c}"></i><span>${COVL[i]}</span><span style="color:var(--mute)">${bins[i].toLocaleString()}</span></div>`).join('');
+    $('#covcap').textContent='Number of active, insured servicers covering each postcode district'+(jt?' that can carry out '+jt.name+' jobs':'')+'. '+C.nOrgs.toLocaleString()+' servicer'+(C.nOrgs===1?'':'s')+' counted. Scroll or use + and − to zoom, drag to move.';
+    $('#covsum').innerHTML=`<strong>${bins[0].toLocaleString()}</strong> of ${g.n.toLocaleString()} postcode districts (${Math.round(bins[0]/g.n*100)}%) have no coverage.`;
+    const gaps=Object.keys(g.byArea).map(a=>{const l=g.byArea[a],z=l.filter(i=>!C.cnt[i]).length;return[a,z,l.length]}).filter(x=>x[1]>0).sort((a,b)=>b[1]/b[2]-a[1]/a[2]||b[1]-a[1]);
+    $('#covlow').innerHTML=gaps.length?gaps.slice(0,12).map(x=>`<button type="button" data-covarea="${x[0]}"><strong>${x[0]}</strong><span style="color:var(--mute)">${x[1]} of ${x[2]} districts uncovered</span></button>`).join('')+(gaps.length>12?`<p style="margin:4px 0 0;color:var(--mute);font-size:13px">${gaps.length-12} more areas have gaps.</p>`:''):'<p class="empty" style="padding:12px">Every postcode district is covered.</p>';
+    document.querySelectorAll('[data-covarea]').forEach(b=>b.onclick=()=>fit(g.areas[b.dataset.covarea]))};
+  $('#covjt').onchange=e=>{V.covjt=e.target.value;paint()};
+  paint();set()}
 function dashboardView(){
   const J=myJobs(),open=J.filter(j=>!NOBOOK.includes(j.status)),cnt=f=>J.filter(f).length,OPEN_ST=ST.filter(s=>!NOBOOK.includes(s)),t30=day(-30);
   const T=[['Open jobs',open.length,OPEN_ST,'--s-sch'],['New (not booked)',cnt(j=>j.status==='New'),['New'],'--s-new'],['Booked',cnt(j=>j.status==='Booked'),['Booked'],'--s-sch'],['In progress',cnt(j=>j.status==='Enroute'||j.status==='Onsite'),['Enroute','Onsite'],'--s-sch'],['Awaiting parts',cnt(j=>j.status==='Awaiting Parts'),['Awaiting Parts'],'--mute'],['Due today',open.filter(j=>j.date===today).length,null,'--s-sch'],['Overdue',open.filter(j=>j.date&&j.date<today).length,null,'--urgent'],['Completed, last 30 days',cnt(j=>(j.status==='Closed Complete'||j.status==='Invoiced')&&(j.date||'')>=t30&&(j.date||'')<=today),['Closed Complete','Invoiced'],'--s-done']];
@@ -559,7 +616,7 @@ function dashboardView(){
     <section class="dcard"><h2>Open jobs by job type</h2>${bars(byType)}</section>
     ${ADM()||isAgentMe()?`<section class="dcard"><h2>Open jobs by servicer</h2>${bars(bySv)}</section>`:''}
     <section class="dcard"><h2>Overdue jobs</h2>${late.length?`<div class="dlist">${late.map(j=>`<button type="button" data-edit="job" data-id="${j.id}"><strong>#${esc(j.number)}</strong><span>${esc(j.title||'')}</span><span style="color:var(--urgent);font-weight:700">${esc(fmt(j.date))}</span></button>`).join('')}</div>`:'<p class="empty">No jobs are overdue.</p>'}</section>
-  </div>`}
+  </div>${ADM()?covMapHtml():''}`}
 function render(){
   gate();if(!ME){LOGW=null;return}if(LOGW!==ME.id){LOGW=ME.id;setTimeout(insWarn,700)}
   if(!ADM()&&V.view!=='jobs'&&V.view!=='dashboard')V.view='jobs';
@@ -568,7 +625,7 @@ function render(){
   $('#main').classList.toggle('nofilt',!!HF2[V.view]);
   $('#main').innerHTML=MOB()?mobVisits():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
   $('#who').innerHTML=`Signed in as<br><strong>${esc(ME.name)}</strong> · ${esc(ME.role)}<br><button class="btn ghost" id="cpw" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Change password</button> <button class="btn ghost" id="out" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Sign out</button>`;
-  enhanceTables();clampRows();pageLists();applyViewType();
+  enhanceTables();clampRows();pageLists();applyViewType();if(V.view==='dashboard'&&ADM()&&!MOB())try{initCovMap()}catch(e){console.error(e)}
 }
 const isPhone=()=>matchMedia('(max-width:700px)').matches;
 const isMobileUA=()=>/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent||'');
