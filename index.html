@@ -64,6 +64,15 @@ h1{font-size:26px;letter-spacing:-.02em;margin:0 auto 0 0;font-weight:800}
 .nofilt .flt,.nofilt tr.cfrow{display:none!important}
 .msel{position:relative;display:inline-block}.msel>button.in{width:auto;min-width:170px;text-align:left;cursor:pointer;background:#fff}.mselp{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:270px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px}.mselp label{display:flex!important;flex-direction:row!important;gap:8px;align-items:center;justify-content:flex-start;text-align:left;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:14px;margin:0;font-weight:400;white-space:nowrap}.mselp label:hover{background:#eef3f2}.mselp input[type=checkbox]{width:16px!important;height:16px;flex:none;margin:0;padding:0}.mselc{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;text-align:right}.mselc .btn{width:auto;display:inline-block}.warnbox{background:color-mix(in srgb,var(--urgent) 12%,var(--panel));color:var(--urgent);border:1px solid var(--urgent);border-radius:8px;padding:10px 14px;font-weight:600;margin:0 0 12px}
 .jsearch{margin-bottom:14px}.jsearch .in{width:100%;font-size:16px;padding:11px 14px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.dtile{text-align:left;background:var(--panel);border:1px solid var(--line);border-left-width:5px;border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit}
+button.dtile{cursor:pointer}button.dtile:hover,button.dtile:focus-visible{outline:2px solid var(--s-sch);outline-offset:1px}
+.dtile strong{font-size:28px;font-weight:800;line-height:1.1}.dtile span{color:var(--mute);font-size:13px}
+.dcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.dcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}.dcard h2{font-size:16px;margin:0 0 10px}
+.dbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr 44px;gap:10px;align-items:center;font-size:14px;margin:7px 0}.dbar .dl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbar .dt{background:var(--line);border-radius:99px;height:10px;overflow:hidden;display:block}.dbar .dt i{display:block;height:100%;border-radius:99px}.dbar .dv{text-align:right;font-weight:700}
+.dlist{display:grid;gap:6px}.dlist button{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;text-align:left;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer}.dlist button:hover{border-color:var(--s-sch)}
 .stats{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:20px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 .stats div{display:flex;flex-direction:column}
 .stats strong{font-size:24px;line-height:1.1;font-weight:800}
@@ -182,7 +191,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 436</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 437</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -528,13 +537,36 @@ function refresh(){const open=D.jobs.filter(j=>!CLOSED.includes(j.status));
   $('#stats').innerHTML=s.map(x=>`<div><strong>${x[0]}</strong><span>${x[1]}</span></div>`).join('');
   const b=$('#nav b');if(b)b.textContent=open.length}
 
+let DASHT=[];
+function dashboardView(){
+  const J=myJobs(),open=J.filter(j=>!NOBOOK.includes(j.status)),cnt=f=>J.filter(f).length,OPEN_ST=ST.filter(s=>!NOBOOK.includes(s)),t30=day(-30);
+  const T=[['Open jobs',open.length,OPEN_ST,'--s-sch'],['New (not booked)',cnt(j=>j.status==='New'),['New'],'--s-new'],['Booked',cnt(j=>j.status==='Booked'),['Booked'],'--s-sch'],['In progress',cnt(j=>j.status==='Enroute'||j.status==='Onsite'),['Enroute','Onsite'],'--s-sch'],['Awaiting parts',cnt(j=>j.status==='Awaiting Parts'),['Awaiting Parts'],'--mute'],['Due today',open.filter(j=>j.date===today).length,null,'--s-sch'],['Overdue',open.filter(j=>j.date&&j.date<today).length,null,'--urgent'],['Completed, last 30 days',cnt(j=>(j.status==='Closed Complete'||j.status==='Invoiced')&&(j.date||'')>=t30&&(j.date||'')<=today),['Closed Complete','Invoiced'],'--s-done']];
+  DASHT=T.map(t=>t[2]);
+  const bars=(rows)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.length?`<div>${rows.map(r=>`<div class="dbar"><span class="dl" title="${esc(r[0])}">${esc(r[0])}</span><span class="dt"><i style="width:${r[1]?Math.max(2,Math.round(r[1]/mx*100)):0}%;background:var(${r[2]||'--s-sch'})"></i></span><span class="dv">${r[1]}</span></div>`).join('')}</div>`:'<p class="empty">Nothing to show yet.</p>'};
+  const byStatus=ST.map(s=>[s,cnt(j=>j.status===s),COL[s]]).filter(r=>r[1]>0);
+  const days=[...Array(14)].map((_,i)=>day(i)),upc=days.map(d=>[(d===today?'Today':fmt(d)),open.filter(j=>j.date===d).length,'--s-sch']);
+  const tm=new Map();open.forEach(j=>{const n=(D.jobTypes.find(x=>x.id===j.jobType)||{}).name||'No job type';tm.set(n,(tm.get(n)||0)+1)});
+  const byType=[...tm].sort((a,b)=>b[1]-a[1]).slice(0,8).map(r=>[r[0],r[1],'--s-sch']);
+  const sm=new Map();open.forEach(j=>{const n=j.sorg?(orgn(j.sorg)||{}).name||'Unknown':'Not assigned';sm.set(n,(sm.get(n)||0)+1)});
+  const bySv=[...sm].sort((a,b)=>b[1]-a[1]).slice(0,8).map(r=>[r[0],r[1],r[0]==='Not assigned'?'--mute':'--s-sch']);
+  const late=open.filter(j=>j.date&&j.date<today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
+  return`<header class="top"><h1>Dashboard</h1></header>
+  ${J.length?'':'<p class="empty">There are no jobs to show yet.</p>'}
+  <div class="dgrid">${T.map((t,i)=>{const c=`<strong>${t[1].toLocaleString()}</strong><span>${esc(t[0])}</span>`,st=`style="border-left-color:var(${t[3]})"`;return t[2]?`<button type="button" class="dtile" data-dash="${i}" ${st} title="Show these jobs">${c}</button>`:`<div class="dtile" ${st}>${c}</div>`}).join('')}</div>
+  <div class="dcards">
+    <section class="dcard"><h2>Jobs by status</h2>${bars(byStatus)}</section>
+    <section class="dcard"><h2>Open jobs by date, next 14 days</h2>${bars(upc)}</section>
+    <section class="dcard"><h2>Open jobs by job type</h2>${bars(byType)}</section>
+    ${ADM()||isAgentMe()?`<section class="dcard"><h2>Open jobs by servicer</h2>${bars(bySv)}</section>`:''}
+    <section class="dcard"><h2>Overdue jobs</h2>${late.length?`<div class="dlist">${late.map(j=>`<button type="button" data-edit="job" data-id="${j.id}"><strong>#${esc(j.number)}</strong><span>${esc(j.title||'')}</span><span style="color:var(--urgent);font-weight:700">${esc(fmt(j.date))}</span></button>`).join('')}</div>`:'<p class="empty">No jobs are overdue.</p>'}</section>
+  </div>`}
 function render(){
   gate();if(!ME){LOGW=null;return}if(LOGW!==ME.id){LOGW=ME.id;setTimeout(insWarn,700)}
-  if(!ADM()&&V.view!=='jobs')V.view='jobs';
-  const nav=[['jobs','Jobs',myJobs().filter(j=>!CLOSED.includes(j.status)).length],['orgs','Organisations',D.orgs.length],['users','Users',D.users.length],['setup','System Setup','']];
-  $('#nav').innerHTML=MOB()?'':nav.filter(n=>ADM()||n[0]==='jobs').map(n=>`<button class="${V.view===n[0]||(n[0]==='setup'&&V.view==='parts')||false?'on':''}" data-v="${n[0]}">${n[1]}<b>${n[2]}</b></button>`).join('');
+  if(!ADM()&&V.view!=='jobs'&&V.view!=='dashboard')V.view='jobs';
+  const nav=[['dashboard','Dashboard',''],['jobs','Jobs',myJobs().filter(j=>!CLOSED.includes(j.status)).length],['orgs','Organisations',D.orgs.length],['users','Users',D.users.length],['setup','System Setup','']];
+  $('#nav').innerHTML=MOB()?'':nav.filter(n=>ADM()||n[0]==='jobs'||n[0]==='dashboard').map(n=>`<button class="${V.view===n[0]||(n[0]==='setup'&&V.view==='parts')||false?'on':''}" data-v="${n[0]}">${n[1]}<b>${n[2]}</b></button>`).join('');
   $('#main').classList.toggle('nofilt',!!HF2[V.view]);
-  $('#main').innerHTML=MOB()?mobVisits():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
+  $('#main').innerHTML=MOB()?mobVisits():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
   $('#who').innerHTML=`Signed in as<br><strong>${esc(ME.name)}</strong> · ${esc(ME.role)}<br><button class="btn ghost" id="cpw" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Change password</button> <button class="btn ghost" id="out" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Sign out</button>`;
   enhanceTables();clampRows();pageLists();applyViewType();
 }
@@ -1392,6 +1424,7 @@ document.addEventListener('click',e=>{
   const uh=e.target.closest('[data-usort]');if(uh){const g=ugrid(),k=uh.dataset.usort;if(g.sort===k)g.dir=-g.dir;else{g.sort=k;g.dir=1}save();render();return}
   const um=e.target.closest('[data-ucm]');if(um){const g=ugrid(),k=um.dataset.ucm,d=+um.dataset.d,i=g.order.indexOf(k),j=i+d;if(j>=0&&j<g.order.length){[g.order[i],g.order[j]]=[g.order[j],g.order[i]];save();render();openCols();const b=$('#colsc').querySelector('[data-ucm="'+k+'"][data-d="'+d+'"]:not([disabled])')||$('#colsc').querySelector('[data-ucm="'+k+'"]:not([disabled])');if(b)b.focus()}return}
   if(e.target.id==='cpw'){openPw('change',ME.id);return}
+  {const dk=e.target.closest('[data-dash]');if(dk){const st=DASHT[+dk.dataset.dash];if(st){V.view='jobs';V.q='';V.status=[...st];V.cust=null;V.sv=null;V.agent='';V.cf={};V.msOpen='';render()}return}}
   const n=e.target.closest('[data-v]');if(n){V.view=n.dataset.v;render();return}
   if(e.target.id==='phx'){const lg=e.target.dataset.logo;ask('Remove this '+(lg?'logo':'photo')+'? It will be removed when you save.','Remove','Cancel').then(y=>{if(!y)return;$('#phv').value='';$('#phw').innerHTML=phHtml('',lg);$('#phf').value=''});return}
   const tk=e.target.closest('[data-tok]');if(tk){const ta=$('#frm').elements.body;ta.setRangeText('{{'+tk.dataset.tok+'}}',ta.selectionStart,ta.selectionEnd,'end');ta.focus();tplPrev();return}
