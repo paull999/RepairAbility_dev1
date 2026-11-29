@@ -182,7 +182,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 434</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 435</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -294,7 +294,7 @@ async function sweepBlobs(){if(!(window.SB&&window.SB_MODE)||window.__swept||!AD
   catch(e){toast('Stored files could not be cleaned up: '+e.message)}}
 let DEEPJOB=new URLSearchParams(location.search).get('job'),DEEPTRY=0;
 function openDeepJob(){if(!DEEPJOB||!ME)return;const j=D.jobs.find(x=>x.id===DEEPJOB);
-  if(j&&myJobs().some(x=>x.id===j.id)){const id=DEEPJOB;DEEPJOB=null;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}V.view='jobs';render();
+  if(j&&myJobs().some(x=>x.id===j.id)){const id=DEEPJOB;DEEPJOB=null;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}V.view='jobs';V.mvFor=id;render();
     if(MOB()){const cs=[...document.querySelectorAll('[data-mjob="'+id+'"]')],c=cs.length?cs[0]:null;if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.style.transition='box-shadow .3s,background .3s';c.style.boxShadow='0 0 0 4px #7b3fc4';c.style.background='#f1e8ff';setTimeout(()=>{c.style.boxShadow='';c.style.background=''},6000)}else toast('That visit is not in your list of open visits');return}
     openForm('job',id);return}
   if(++DEEPTRY<20)setTimeout(openDeepJob,500);else{DEEPJOB=null;toast('That job could not be found, or you do not have access to it')}}
@@ -547,7 +547,9 @@ function mobVisits(){
   const L=[];D.jobs.forEach(j=>(j.visits||[]).forEach(v=>{if(v.sorg===ME.org&&!MV_HIDE.includes(v.status))L.push([j,v])}));
   L.sort((a,b)=>String(a[1].date||'9999').localeCompare(String(b[1].date||'9999'))||(+a[1].visitNo||0)-(+b[1].visitNo||0));
   const o=orgn(ME.org);
-  return`<h2 style="margin:4px 0 4px">My visits</h2><p style="margin:0 0 12px;color:var(--mute)">${esc(o?o.name:'')} \u00b7 ${L.length} open visit${L.length===1?'':'s'}</p>`+(L.length?`<div style="display:grid;gap:12px">${L.map(([j,v])=>`<article data-mvisit="${v.id}" data-mjob="${j.id}" style="border:1px solid var(--line);border-left:5px solid var(${COL[v.status]||'--mute'});border-radius:var(--r);background:var(--panel);padding:14px;display:grid;gap:4px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="font-size:16px">${esc(j.number?'Job '+j.number:'Job')} \u00b7 Visit ${v.visitNo||''}</strong><span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap">${esc(v.status||'')}</span></div><div>${esc(j.title||'')}</div><div style="color:var(--mute);font-size:14px">${v.date?esc(fmt(v.date)):'No date set'}${v.bookingWindow?' \u00b7 '+esc(v.bookingWindow):''}</div><div style="font-size:14px">${esc([j.custName,jaddr(j)].filter(Boolean).join(' \u00b7 '))}</div>${j.custPhone?`<div style="font-size:14px">${esc(j.custPhone)}</div>`:''}</article>`).join('')}</div>`:'<p class="empty">No open visits are assigned to your organisation.</p>')}
+  V.mvN=V.mvN||10;if(V.mvFor){const ix=L.findIndex(x=>x[0].id===V.mvFor);if(ix>=V.mvN)V.mvN=Math.ceil((ix+1)/10)*10;V.mvFor=null}
+  const shown=L.slice(0,V.mvN),more=L.length-shown.length;
+  return`<h2 style="margin:4px 0 4px">My visits</h2><p style="margin:0 0 12px;color:var(--mute)">${esc(o?o.name:'')} \u00b7 ${L.length} open visit${L.length===1?'':'s'}</p>`+(L.length?`<div style="display:grid;gap:12px">${shown.map(([j,v])=>`<article data-mvisit="${v.id}" data-mjob="${j.id}" style="border:1px solid var(--line);border-left:5px solid var(${COL[v.status]||'--mute'});border-radius:var(--r);background:var(--panel);padding:14px;display:grid;gap:4px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="font-size:16px">${esc(j.number?'Job '+j.number:'Job')} \u00b7 Visit ${v.visitNo||''}</strong><span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap">${esc(v.status||'')}</span></div><div>${esc(j.title||'')}</div><div style="color:var(--mute);font-size:14px">${v.date?esc(fmt(v.date)):'No date set'}${v.bookingWindow?' \u00b7 '+esc(v.bookingWindow):''}</div><div style="font-size:14px">${esc([j.custName,jaddr(j)].filter(Boolean).join(' \u00b7 '))}</div>${j.custPhone?`<div style="font-size:14px">${esc(j.custPhone)}</div>`:''}</article>`).join('')}${more>0?`<button type="button" class="btn ghost" data-mvmore="1" style="width:100%;padding:14px">Show ${Math.min(10,more)} more (${more} not shown)</button>`:''}</div>`:'<p class="empty">No open visits are assigned to your organisation.</p>')}
 (()=>{let was=MOB();const t=()=>{const e=document.getElementById('mobtag');if(e)e.hidden=!MOB();document.body.classList.toggle('mob',MOB());if(!MOB())document.body.classList.remove('menuopen');if(MOB()!==was){was=MOB();try{if(ME&&!document.querySelector('dialog[open]'))render()}catch(x){}}};t();addEventListener('resize',t)})();
 function jobCards(JP){
   if(!JP.all.length)return'<p class="empty">No jobs match these filters. Clear the search or add a new job.</p>';
@@ -1376,6 +1378,7 @@ document.addEventListener('click',e=>{
   const evr=e.target.closest('[data-evrm]');if(evr){const j=jobP();if(j){ask('Remove this event?','Remove').then(ok=>{if(!ok)return;j.events=(j.events||[]).filter(x=>x.id!==evr.dataset.evrm);save();jrefresh()})}return}
   const vad=e.target.closest('[data-vadd]');if(vad){const j=jobP();if(j){if(NOBOOK.includes(j.status))errDlg('The visit could not be added','A visit cannot be added to a job with a status of '+j.status+'.');else openVisit(j.id)}return}
   {const mm=e.target.closest('#mmenu');if(mm){const o=document.body.classList.toggle('menuopen');mm.setAttribute('aria-expanded',o);return}if(document.body.classList.contains('menuopen')&&!e.target.closest('#who')||e.target.id==='out'||e.target.id==='cpw')document.body.classList.remove('menuopen')}
+  if(e.target.closest('[data-mvmore]')){V.mvN=(V.mvN||10)+10;render();return}
   const mvc=e.target.closest('[data-mvisit]');if(mvc){openVisit(mvc.dataset.mjob,mvc.dataset.mvisit);return}
   const ved=e.target.closest('[data-ved]');if(ved){const j=jobP();if(j)openVisit(j.id,ved.dataset.ved);return}
   if(e.target.closest('#fladdb')){$('#fla').click();return}
