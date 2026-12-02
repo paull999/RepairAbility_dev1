@@ -199,7 +199,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 440</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 441</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -607,16 +607,21 @@ function dashboardView(){
   const sm=new Map();open.forEach(j=>{const n=j.sorg?(orgn(j.sorg)||{}).name||'Unknown':'Not assigned';sm.set(n,(sm.get(n)||0)+1)});
   const bySv=[...sm].sort((a,b)=>b[1]-a[1]).slice(0,8).map(r=>[r[0],r[1],r[0]==='Not assigned'?'--mute':'--s-sch']);
   const late=open.filter(j=>j.date&&j.date<today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
+  const DT=[['overview','Overview'],['workload','Workload']].concat(ADM()?[['coverage','Coverage']]:[]);if(!DT.some(t=>t[0]===V.dtab))V.dtab='overview';const dt=V.dtab;
   return`<header class="top"><h1>Dashboard</h1></header>
-  ${J.length?'':'<p class="empty">There are no jobs to show yet.</p>'}
-  <div class="dgrid">${T.map((t,i)=>{const c=`<strong>${t[1].toLocaleString()}</strong><span>${esc(t[0])}</span>`,st=`style="border-left-color:var(${t[3]})"`;return t[2]?`<button type="button" class="dtile" data-dash="${i}" ${st} title="Show these jobs">${c}</button>`:`<div class="dtile" ${st}>${c}</div>`}).join('')}</div>
+  <div class="tabs" role="tablist" style="margin-bottom:12px">${DT.map(t=>`<button type="button" role="tab" data-dtab="${t[0]}" aria-selected="${dt===t[0]}">${t[1]}</button>`).join('')}</div>
+  ${dt==='coverage'||J.length?'':'<p class="empty">There are no jobs to show yet.</p>'}
+  ${dt!=='overview'?'':`<div class="dgrid">${T.map((t,i)=>{const c=`<strong>${t[1].toLocaleString()}</strong><span>${esc(t[0])}</span>`,st=`style="border-left-color:var(${t[3]})"`;return t[2]?`<button type="button" class="dtile" data-dash="${i}" ${st} title="Show these jobs">${c}</button>`:`<div class="dtile" ${st}>${c}</div>`}).join('')}</div>
   <div class="dcards">
     <section class="dcard"><h2>Jobs by status</h2>${bars(byStatus)}</section>
+    <section class="dcard"><h2>Overdue jobs</h2>${late.length?`<div class="dlist">${late.map(j=>`<button type="button" data-edit="job" data-id="${j.id}"><strong>#${esc(j.number)}</strong><span>${esc(j.title||'')}</span><span style="color:var(--urgent);font-weight:700">${esc(fmt(j.date))}</span></button>`).join('')}</div>`:'<p class="empty">No jobs are overdue.</p>'}</section>
+  </div>`}
+  ${dt!=='workload'?'':`<div class="dcards">
     <section class="dcard"><h2>Open jobs by date, next 14 days</h2>${bars(upc)}</section>
     <section class="dcard"><h2>Open jobs by job type</h2>${bars(byType)}</section>
     ${ADM()||isAgentMe()?`<section class="dcard"><h2>Open jobs by servicer</h2>${bars(bySv)}</section>`:''}
-    <section class="dcard"><h2>Overdue jobs</h2>${late.length?`<div class="dlist">${late.map(j=>`<button type="button" data-edit="job" data-id="${j.id}"><strong>#${esc(j.number)}</strong><span>${esc(j.title||'')}</span><span style="color:var(--urgent);font-weight:700">${esc(fmt(j.date))}</span></button>`).join('')}</div>`:'<p class="empty">No jobs are overdue.</p>'}</section>
-  </div>${ADM()?covMapHtml():''}`}
+  </div>`}
+  ${dt==='coverage'?covMapHtml():''}`}
 function render(){
   gate();if(!ME){LOGW=null;return}if(LOGW!==ME.id){LOGW=ME.id;setTimeout(insWarn,700)}
   if(!ADM()&&V.view!=='jobs'&&V.view!=='dashboard')V.view='jobs';
@@ -625,7 +630,7 @@ function render(){
   $('#main').classList.toggle('nofilt',!!HF2[V.view]);
   $('#main').innerHTML=MOB()?mobVisits():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
   $('#who').innerHTML=`Signed in as<br><strong>${esc(ME.name)}</strong> · ${esc(ME.role)}<br><button class="btn ghost" id="cpw" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Change password</button> <button class="btn ghost" id="out" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Sign out</button>`;
-  enhanceTables();clampRows();pageLists();applyViewType();if(V.view==='dashboard'&&ADM()&&!MOB())try{initCovMap()}catch(e){console.error(e)}
+  enhanceTables();clampRows();pageLists();applyViewType();if(V.view==='dashboard'&&V.dtab==='coverage'&&ADM()&&!MOB())try{initCovMap()}catch(e){console.error(e)}
 }
 const isPhone=()=>matchMedia('(max-width:700px)').matches;
 const isMobileUA=()=>/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent||'');
@@ -1458,7 +1463,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='out'){signOut();return}
   if(e.target.id==='ucfg'){openCols();return}
   const gs=e.target.closest('th[data-gs]');if(gs&&gs.closest('#main')&&!e.target.closest('.rzh')){const t=gs.closest('table'),k=tblKey(t),c=+gs.dataset.gs;V.tsort=V.tsort||{};const o=V.tsort[k];V.tsort[k]={c,d:o&&o.c===c?-o.d:1};render();return}
-  const st=e.target.closest('[data-stab]');if(st){V.stab=st.dataset.stab;render();return}
+  {const dtb=e.target.closest('[data-dtab]');if(dtb){V.dtab=dtb.dataset.dtab;render();return}}const st=e.target.closest('[data-stab]');if(st){V.stab=st.dataset.stab;render();return}
   const tb=e.target.closest('[data-tab-btn]');if(tb){showTab(tb.dataset.tabBtn);return}
   if(e.target.id==='jpadd'){addPartLine();return}
   const sg=e.target.closest('[data-jpsrc]');if(sg&&!sg.disabled){const m=sg.dataset.jpsrc==='manual';$('#jpm').checked=m;$('#jpsb').hidden=m;$('#jpmb').hidden=!m;document.querySelectorAll('[data-jpsrc]').forEach(b=>b.classList.toggle('on',(b.dataset.jpsrc==='manual')===m));return}
