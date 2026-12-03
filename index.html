@@ -51,7 +51,7 @@ nav b{font-weight:700;opacity:.8}
 .side-foot{margin-top:auto;font-size:13px;opacity:.8;padding:10px}
 main{padding:26px 30px;min-width:0}
 header.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
-header.top h1:has(+.fpg){margin-right:0}
+header.top h1:has(+.fpg){margin-right:0}.custtag{font-size:18px;font-weight:600;color:var(--mute);padding-left:12px;border-left:2px solid var(--line)}
 h1{font-size:26px;letter-spacing:-.02em;margin:0 auto 0 0;font-weight:800}
 .btn{background:var(--acc);color:var(--acc-ink);border:0;padding:9px 16px;border-radius:var(--r);font-weight:700;cursor:pointer}
 .hl-cs{border:2px solid transparent;border-radius:var(--r);padding:12px 14px}.hl-cs:has(input:checked){background:rgba(180,40,30,.10);border-color:#b4281e}.hl-cs:has(input:checked) label{font-weight:700;font-size:15px;color:#b4281e}.imp{padding:4px 12px}body.importing #dlg{opacity:0}body.importing #dlg::backdrop{background:transparent}#impd table{font-size:13px}.xpbar{display:flex;justify-content:flex-end;margin:0 0 6px}.xp{padding:4px 12px}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -200,7 +200,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 444</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 445</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -632,7 +632,7 @@ function render(){
   $('#main').classList.toggle('nofilt',!!HF2[V.view]);
   $('#main').innerHTML=MOB()?mobVisits():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
   $('#who').innerHTML=`Signed in as<br><strong>${esc(ME.name)}</strong> · ${esc(ME.role)}<br><button class="btn ghost" id="cpw" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Change password</button> <button class="btn ghost" id="out" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Sign out</button>`;
-  enhanceTables();clampRows();pageLists();applyViewType();if(V.view==='dashboard'&&V.dtab==='coverage'&&ADM()&&!MOB())try{initCovMap()}catch(e){console.error(e)}
+  custTag();  enhanceTables();clampRows();pageLists();applyViewType();if(V.view==='dashboard'&&V.dtab==='coverage'&&ADM()&&!MOB())try{initCovMap()}catch(e){console.error(e)}
 }
 const isPhone=()=>matchMedia('(max-width:700px)').matches;
 const isMobileUA=()=>/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent||'');
@@ -660,6 +660,7 @@ const addrPC=(c,v)=>c==='IE'?ieEircode(v):ukPostcode(v);
 function ctyUpd(){const F=$('#frm');if(!F||!F.elements.country||!F.elements.postcode)return;const ie=F.elements.country.value==='IE',p=F.elements.postcode,l=p.closest('label');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.nodeValue=ie?'Eircode':'Postcode';p.placeholder=ie?'e.g. D02 X285':'e.g. SW1A 1AA';p.setCustomValidity('')}
 const isRA=u=>{const o=u&&D.orgs.find(x=>x.id===u.org);return !!o&&o.orgType==='Servicer'};
 const isAgentMe=()=>isRA(ME);
+function custTag(){const o=ME&&D.orgs.find(x=>x.id===ME.org);const h=document.querySelector('#main header.top h1');if(!h||!o||o.orgType!=='Customer')return;const t=document.createElement('span');t.className='custtag';t.textContent=o.name||'';h.after(t)}
 let AGBK=0,SUBBACK=null;
 const AGLOCK=['bookingWindow','title','jobType','addr1','addr2','town','county','country','postcode','sorg','agent','jobPrice','custName','custEmail','custPhone'];
 const agLocked=(type,k)=>type==='job'&&isAgentMe()&&AGLOCK.includes(k);
