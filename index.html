@@ -52,6 +52,14 @@ nav b{font-weight:700;opacity:.8}
 main{padding:26px 30px;min-width:0}
 header.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
 header.top h1:has(+.fpg){margin-right:0}.custtag{font-size:18px;font-weight:600;color:var(--mute);padding-left:12px;border-left:2px solid var(--line)}
+.chatwrap{display:grid;grid-template-columns:340px 1fr;gap:16px;height:calc(100vh - 150px);min-height:480px}.chatlist{display:flex;flex-direction:column;gap:10px;min-height:0}#clist{overflow:auto;display:grid;gap:8px;align-content:start;flex:1}
+.citem{text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:10px 12px;display:grid;gap:3px;cursor:pointer;font:inherit;color:inherit}.citem:hover{border-color:var(--acc)}.citem.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}.citem.unread strong{font-weight:800}.citem.unread .cl{color:var(--ink);font-weight:600}
+.citem .ct{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.citem .cw{font-size:12px;color:var(--mute);white-space:nowrap}.citem .cw.wait{color:#b3261e;font-weight:700}.citem .cs,.citem .cl{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cchip{justify-self:start;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.chatthread{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);min-height:0;overflow:hidden}.cempty{display:grid;place-items:center;height:100%}.chh{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--line)}.chbtn{display:flex;gap:8px;flex-wrap:wrap}.cmeta{font-size:13px;color:var(--mute)}.cback{display:none}
+#cmsgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}.cm{max-width:78%;display:grid;gap:2px}.cm.me{align-self:flex-end}.cm .cb{padding:9px 12px;border-radius:14px;background:#eef2f4;overflow-wrap:anywhere}.cm.me .cb{background:var(--acc);color:var(--acc-ink)}.cm .cmt{font-size:11px;color:var(--mute)}.cm.me .cmt{text-align:right}
+#cform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}#cform textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:var(--r);padding:9px 11px;font:inherit;background:#fff}.cnew{display:grid;gap:12px;padding:18px;max-width:560px;align-content:start}.cnew label{display:grid;gap:4px;font-weight:600;font-size:14px}.cq{flex-wrap:wrap;gap:6px}.cq button{padding:6px 12px;font-size:14px}.cq b{margin-left:4px}
+@media(max-width:800px){.chatwrap{grid-template-columns:1fr;height:calc(100vh - 120px)}.chatwrap.hasthread .chatlist{display:none}.chatwrap:not(.hasthread) .chatthread{display:none}.cback{display:inline-flex}.cm{max-width:90%}}
+
 h1{font-size:26px;letter-spacing:-.02em;margin:0 auto 0 0;font-weight:800}
 .btn{background:var(--acc);color:var(--acc-ink);border:0;padding:9px 16px;border-radius:var(--r);font-weight:700;cursor:pointer}
 .hl-cs{border:2px solid transparent;border-radius:var(--r);padding:12px 14px}.hl-cs:has(input:checked){background:rgba(180,40,30,.10);border-color:#b4281e}.hl-cs:has(input:checked) label{font-weight:700;font-size:15px;color:#b4281e}.imp{padding:4px 12px}body.importing #dlg{opacity:0}body.importing #dlg::backdrop{background:transparent}#impd table{font-size:13px}.xpbar{display:flex;justify-content:flex-end;margin:0 0 6px}.xp{padding:4px 12px}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -200,7 +208,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 447</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 448</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -432,7 +440,7 @@ if(!D.bookingWindows)D.bookingWindows=[];if(!D.sysCov||!D.sysCov.length)D.sysCov
 delete D.customers;D.jobs.forEach(j=>{if(j.agent&&!j.sorg){const a=D.users.find(u=>u.id===j.agent);if(a&&D.orgs.some(o=>o.id===a.org&&o.orgType==='Servicer'))j.sorg=a.org}delete j.customer;if(OLD[j.status])j.status=OLD[j.status];if(j.agent&&!D.users.some(u=>u.id===j.agent))j.agent=''});delete D.agents}
 function save(){try{D.jobs.forEach(reconcileJob)}catch(e){}if(window.SB_MODE&&!CLOUD)return;if(CLOUD){clearTimeout(save.t);save.t=setTimeout(flush,400);return}try{localStorage.setItem('fieldline',JSON.stringify(D))}catch(e){sfDlg('b','Browser storage is full, so recent changes may be lost on reload. Remove some photos.')}}
 /* ---- shared database sync (artifact db capability); falls back to this browser's storage ---- */
-const COLS=['jobs','users','orgs','skills','jobTypes','photoTypes','eventTypes','incReasons','sysCov','formats','parts','bookingWindows'];
+const COLS=['jobs','users','orgs','skills','jobTypes','photoTypes','eventTypes','incReasons','sysCov','formats','parts','bookingWindows','chats','chatMsgs'];
 let db=null,CLOUD=false,RO=false,FL=false,FQ=false,APPLYQ=false,NEEDR=false;
 const REM={},SYNC={meta:null},BHAVE=new Set();let REMMETA=null,BLOBS=new Map();
 COLS.forEach(c=>{REM[c]=new Map();SYNC[c]=new Map()});
@@ -643,15 +651,79 @@ function dashboardView(){
     ${ADM()||isAgentMe()?`<section class="dcard"><h2>Open jobs by servicer</h2>${bars(bySv)}</section>`:''}
   </div>`}
   ${dt==='coverage'?covMapHtml():dt==='heat'?heatMapHtml():''}`}
+/* ===== Chat with Repairability ===== */
+const cAll=()=>D.chats||(D.chats=[]),cMsgs=()=>D.chatMsgs||(D.chatMsgs=[]);
+const cMine=()=>ADM()?cAll():cAll().filter(c=>c.userId===ME.id);
+function cAgo(iso){if(!iso)return'';const s=Math.max(0,(Date.now()-new Date(iso))/1000);if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+' min';const h=Math.floor(m/60);if(h<24)return h+' h';return Math.floor(h/24)+' d'}
+function cIdx(){const x=new Map();cMsgs().forEach(m=>{const r=x.get(m.chat)||{n:0,last:null};r.n++;if(!r.last||String(m.at)>String(r.last.at))r.last=m;x.set(m.chat,r)});return x}
+function cReadMap(){try{return JSON.parse(localStorage.getItem('ra_chatread_'+(ME&&ME.id))||'{}')}catch(e){return{}}}
+function cMarkRead(c,X){const r=(X||cIdx()).get(c.id);if(!r||!r.last)return;const m=cReadMap();if((m[c.id]||'')>=r.last.at)return;m[c.id]=r.last.at;try{localStorage.setItem('ra_chatread_'+ME.id,JSON.stringify(m))}catch(e){}}
+const cUnread=(c,X,rm)=>{const r=X.get(c.id);return !!(r&&r.last&&r.last.side===(ADM()?'user':'ra')&&r.last.at>(rm[c.id]||''))};
+function cBadge(){if(!ME)return 0;const X=cIdx(),rm=cReadMap(),L=cMine();return ADM()?L.filter(c=>c.status!=='Closed'&&((X.get(c.id)||{}).last||{}).side==='user').length:L.filter(c=>cUnread(c,X,rm)).length}
+function cBadgeUpd(){const n=cBadge();document.querySelectorAll('#nav [data-v=chat] b,[data-chatbadge]').forEach(b=>{b.textContent=n||''})}
+function cList(X){let L=cMine().slice();const last=c=>((X.get(c.id)||{}).last||{}),at=c=>last(c).at||c.created||'';
+  if(ADM()){const q=V.cq||'unassigned';L=L.filter(c=>q==='closed'?c.status==='Closed':c.status!=='Closed'&&(q==='open'||(q==='mine'?c.assignee===ME.id:!c.assignee)));
+    L.sort((a,b)=>{const wa=last(a).side==='user'?0:1,wb=last(b).side==='user'?0:1;return wa-wb||(wa===0?String(at(a)).localeCompare(at(b)):String(at(b)).localeCompare(at(a)))})}
+  else L.sort((a,b)=>String(at(b)).localeCompare(at(a)));return L}
+function cListHtml(){const X=cIdx(),rm=cReadMap(),L=cList(X);
+  if(!L.length)return`<p class="empty" style="padding:16px">${ADM()?'No conversations in this queue.':'You have no conversations yet. Start one to chat with Repairability.'}</p>`;
+  return L.map(c=>{const r=X.get(c.id)||{},l=r.last,wait=ADM()&&c.status!=='Closed'&&l&&l.side==='user',un=cUnread(c,X,rm);
+    return`<button type="button" class="citem${V.chat===c.id?' on':''}${un?' unread':''}" data-chat="${esc(c.id)}"><div class="ct"><strong>${esc(c.subject||'Conversation')}</strong><span class="cw${wait?' wait':''}">${wait?'Waiting '+esc(cAgo(l.at)):esc(cAgo(l?l.at:c.created))}</span></div>${ADM()?`<div class="cs">${esc((c.orgName||'No organisation')+' · '+(c.userName||''))}</div>`:''}<div class="cl">${l?esc((l.side==='ra'?(ADM()?'You: ':'Repairability: '):(ADM()?'':'You: '))+String(l.text).slice(0,90)):''}</div>${c.status==='Closed'?'<span class="cchip">Closed</span>':ADM()&&!c.assignee?'<span class="cchip">Unassigned</span>':ADM()&&c.assignee?`<span class="cchip">${esc(c.assigneeName||'Assigned')}</span>`:''}</button>`}).join('')}
+function cHeadHtml(c){const adm=ADM(),job=c.jobId&&D.jobs.find(j=>j.id===c.jobId);
+  return`<div class="chh"><button type="button" class="btn ghost cback" data-cback>&larr; Conversations</button><div style="flex:1;min-width:0"><strong style="font-size:16px">${esc(c.subject||'Conversation')}</strong><div class="cmeta">${adm?esc((c.orgName||'No organisation')+' · '+(c.userName||'')):'With Repairability'}${job?' · Job '+esc(job.number||'')+' '+esc(job.title||''):''}</div><div class="cmeta">${c.status==='Closed'?'Closed':'Open'} · ${c.assignee?'Handled by '+esc(c.assigneeName||''):'Not yet picked up'}</div></div>${adm?`<div class="chbtn">${c.assignee!==ME.id&&c.status!=='Closed'?'<button type="button" class="btn ghost" data-cassign>Assign to me</button>':''}${c.status==='Closed'?'<button type="button" class="btn ghost" data-creopen>Reopen</button>':'<button type="button" class="btn ghost" data-cclose>Close</button>'}</div>`:''}</div>`}
+function cMsgsHtml(c){const adm=ADM(),L=cMsgs().filter(m=>m.chat===c.id).sort((a,b)=>String(a.at).localeCompare(b.at));
+  if(!L.length)return'<p class="empty">No messages yet.</p>';
+  return L.map(m=>{const me=adm?m.side==='ra':m.side==='user';return`<div class="cm ${me?'me':'them'}"><div class="cb">${esc(m.text).replace(/\n/g,'<br>')}</div><div class="cmt">${esc((m.byName||'')+(m.side==='ra'&&!adm?' (Repairability)':''))} · ${esc(fdt(m.at))}</div></div>`}).join('')}
+function cThreadHtml(){
+  if(V.cnew&&!ADM()){const jobs=myJobs().slice(0,200);return`<form id="cnform" class="cnew"><h2 style="margin:0 0 4px;font-size:18px">New conversation</h2><p style="margin:0 0 8px;color:var(--mute)">Tell Repairability what you need help with. Someone will reply here.</p><label>Subject<input class="in" id="cnsub" maxlength="120" required placeholder="e.g. Question about a booking"></label><label>Related job (optional)<select class="in" id="cnjob"><option value="">None</option>${jobs.map(j=>`<option value="${esc(j.id)}">${esc((j.number?'Job '+j.number+' · ':'')+(j.title||''))}</option>`).join('')}</select></label><label>Message<textarea class="in" id="cnmsg" rows="5" maxlength="2000" required></textarea></label><div style="display:flex;gap:8px"><button class="btn" type="submit">Start conversation</button><button class="btn ghost" type="button" data-cback>Cancel</button></div></form>`}
+  const c=V.chat&&cMine().find(x=>x.id===V.chat);if(!c)return`<div class="cempty"><p class="empty">${ADM()?'Select a conversation from the queue to read and reply.':'Select a conversation, or start a new one.'}</p></div>`;
+  const closedAdm=ADM()&&c.status==='Closed';
+  return`<div id="cthead">${cHeadHtml(c)}</div><div id="cmsgs">${cMsgsHtml(c)}</div><div id="ccomp">${closedAdm?'<p class="cmeta" style="padding:12px">This conversation is closed. Reopen it to reply.</p>':`<form id="cform"><textarea id="ctext" rows="2" maxlength="2000" placeholder="${!ADM()&&c.status==='Closed'?'This conversation is closed – sending a message will reopen it':'Type a message… (Enter to send, Shift+Enter for a new line)'}" aria-label="Message">${esc((V.cdraft||{})[c.id]||'')}</textarea><button class="btn" type="submit">Send</button></form>`}</div>`}
+function chatView(){const adm=ADM(),X=cIdx();if(V.chat&&!cMine().some(c=>c.id===V.chat))V.chat=null;
+  const L=cMine(),n=q=>L.filter(c=>q==='closed'?c.status==='Closed':c.status!=='Closed'&&(q==='open'||(q==='mine'?c.assignee===ME.id:!c.assignee))).length;
+  const tabs=adm?`<div class="tabs dtabs cq" role="tablist">${[['unassigned','Unassigned'],['mine','Mine'],['open','All open'],['closed','Closed']].map(t=>`<button type="button" role="tab" data-cq="${t[0]}" aria-selected="${(V.cq||'unassigned')===t[0]}">${t[1]} <b>${n(t[0])}</b></button>`).join('')}</div>`:'<button class="btn" id="cnewb" type="button">New conversation</button>';
+  return`<header class="top"><h1>${adm?'Chat queue':'Chat with Repairability'}</h1>${MOB()?'<button class="btn ghost" data-v="dashboard" style="margin-left:auto">Back</button>':''}</header><div class="chatwrap${V.chat||V.cnew?' hasthread':''}"><div class="chatlist">${tabs}<div id="clist">${cListHtml()}</div></div><div class="chatthread" id="cthread">${cThreadHtml()}</div></div>`}
+function cAfter(){const m=$('#cmsgs');if(m)m.scrollTop=m.scrollHeight;cBadgeUpd()}
+function cOpen(id){V.chat=id;V.cnew=false;const c=cAll().find(x=>x.id===id);if(c)cMarkRead(c);render();cAfter()}
+let CSIG='';
+function chatLive(){if(!ME||V.view!=='chat')return;const X=cIdx(),sig=cAll().map(c=>[c.id,c.status,c.assignee,c.subject].join('|')).join(';')+'#'+cMsgs().length+'#'+[...X.values()].map(r=>r.last&&r.last.id).join(',')+'#'+(V.cq||'');
+  const a=document.activeElement;
+  if(sig===CSIG){cBadgeUpd();return}CSIG=sig;
+  const l=$('#clist');if(l)l.innerHTML=cListHtml();
+  const c=V.chat&&cMine().find(x=>x.id===V.chat);
+  if(c&&$('#cmsgs')){cMarkRead(c,X);const m=$('#cmsgs'),atBot=m.scrollHeight-m.scrollTop-m.clientHeight<60;$('#cthead').innerHTML=cHeadHtml(c);m.innerHTML=cMsgsHtml(c);if(atBot)m.scrollTop=m.scrollHeight;
+    const closedAdm=ADM()&&c.status==='Closed',hasForm=!!$('#cform');if(closedAdm===hasForm)$('#ccomp').innerHTML=closedAdm?'<p class="cmeta" style="padding:12px">This conversation is closed. Reopen it to reply.</p>':'<form id="cform"><textarea id="ctext" rows="2" maxlength="2000" aria-label="Message"></textarea><button class="btn" type="submit">Send</button></form>'}
+  cBadgeUpd()}
+function cSend(c,text){text=String(text||'').trim();if(!text)return false;const now=new Date().toISOString(),side=ADM()?'ra':'user';
+  cMsgs().push({id:uid(),chat:c.id,cu:c.userId,org:c.org||'',by:ME.id,byName:ME.name,side,text:text.slice(0,2000),at:now});
+  if(side==='ra'){if(!c.assignee){c.assignee=ME.id;c.assigneeName=ME.name}}else if(c.status==='Closed')c.status='Open';
+  if(side==='ra'&&c.status==='Closed')c.status='Open';
+  cMarkRead(c);save();return true}
+document.addEventListener('click',e=>{if(!ME)return;const t=e.target;let b;
+  if(b=t.closest('[data-chat]')){cOpen(b.dataset.chat);return}
+  if(b=t.closest('[data-cq]')){V.cq=b.dataset.cq;V.chat=null;render();return}
+  if(t.closest('#cnewb')){V.cnew=true;V.chat=null;render();const s=$('#cnsub');if(s)s.focus();return}
+  if(t.closest('[data-cback]')){V.chat=null;V.cnew=false;render();return}
+  const c=V.chat&&cAll().find(x=>x.id===V.chat);if(!c||!ADM())return;
+  if(t.closest('[data-cassign]')){c.assignee=ME.id;c.assigneeName=ME.name;save();CSIG='';chatLive();return}
+  if(t.closest('[data-cclose]')){c.status='Closed';save();render();return}
+  if(t.closest('[data-creopen]')){c.status='Open';save();render();return}});
+document.addEventListener('submit',e=>{const f=e.target;if(!ME)return;
+  if(f.id==='cform'){e.preventDefault();const c=V.chat&&cMine().find(x=>x.id===V.chat),ta=$('#ctext');if(!c||!ta)return;if(cSend(c,ta.value)){(V.cdraft||(V.cdraft={}))[c.id]='';const was=c.status;ta.value='';CSIG='';chatLive();const m=$('#cmsgs');if(m)m.scrollTop=m.scrollHeight;ta.focus()}return}
+  if(f.id==='cnform'){e.preventDefault();const sub=$('#cnsub').value.trim(),msg=$('#cnmsg').value.trim();if(!sub||!msg)return;const o=orgn(ME.org),now=new Date().toISOString();
+    const c={id:uid(),org:ME.org||'',orgName:o?o.name:'',userId:ME.id,userName:ME.name,subject:sub.slice(0,120),jobId:$('#cnjob').value||'',status:'Open',assignee:'',assigneeName:'',created:now};cAll().push(c);cSend(c,msg);V.chat=c.id;V.cnew=false;CSIG='';render();cAfter();toast('Conversation started. Repairability will reply here.')}});
+document.addEventListener('input',e=>{if(e.target.id==='ctext'&&V.chat)(V.cdraft||(V.cdraft={}))[V.chat]=e.target.value});
+document.addEventListener('keydown',e=>{if(e.target.id==='ctext'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const f=$('#cform');if(f)f.requestSubmit()}});
+setInterval(()=>{try{chatLive()}catch(x){}},1500);
 function render(){
   gate();if(!ME){LOGW=null;return}if(LOGW!==ME.id){LOGW=ME.id;setTimeout(insWarn,700)}
-  if(!ADM()&&V.view!=='jobs'&&V.view!=='dashboard')V.view='jobs';
-  const nav=[['dashboard','Dashboard',''],['jobs','Jobs',myJobs().filter(j=>!CLOSED.includes(j.status)).length],['orgs','Organisations',D.orgs.length],['users','Users',D.users.length],['setup','System Setup','']];
-  $('#nav').innerHTML=MOB()?'':nav.filter(n=>ADM()||n[0]==='jobs'||n[0]==='dashboard').map(n=>`<button class="${V.view===n[0]||(n[0]==='setup'&&V.view==='parts')||false?'on':''}" data-v="${n[0]}">${n[1]}<b>${n[2]}</b></button>`).join('');
+  if(!ADM()&&V.view!=='jobs'&&V.view!=='dashboard'&&V.view!=='chat')V.view='jobs';
+  const nav=[['dashboard','Dashboard',''],['jobs','Jobs',myJobs().filter(j=>!CLOSED.includes(j.status)).length],['orgs','Organisations',D.orgs.length],['users','Users',D.users.length],['setup','System Setup',''],['chat','Chat',cBadge()||'']];
+  $('#nav').innerHTML=MOB()?'':nav.filter(n=>ADM()||n[0]==='jobs'||n[0]==='dashboard'||n[0]==='chat').map(n=>`<button class="${V.view===n[0]||(n[0]==='setup'&&V.view==='parts')||false?'on':''}" data-v="${n[0]}">${n[1]}<b>${n[2]}</b></button>`).join('');
   $('#main').classList.toggle('nofilt',!!HF2[V.view]);
-  $('#main').innerHTML=MOB()?mobVisits():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
+  $('#main').innerHTML=MOB()?(V.view==='chat'?chatView():mobVisits()):V.view==='chat'?chatView():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
   $('#who').innerHTML=`Signed in as<br><strong>${esc(ME.name)}</strong> · ${esc(ME.role)}<br><button class="btn ghost" id="cpw" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Change password</button> <button class="btn ghost" id="out" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Sign out</button>`;
-  custTag();  enhanceTables();clampRows();pageLists();applyViewType();if(V.view==='dashboard'&&(V.dtab==='heat'||(V.dtab==='coverage'&&ADM()))&&!MOB())try{initCovMap()}catch(e){console.error(e)}
+  custTag();  enhanceTables();clampRows();pageLists();applyViewType();if(V.view==='chat'){CSIG='';cAfter()}if(V.view==='dashboard'&&(V.dtab==='heat'||(V.dtab==='coverage'&&ADM()))&&!MOB())try{initCovMap()}catch(e){console.error(e)}
 }
 const isPhone=()=>matchMedia('(max-width:700px)').matches;
 const isMobileUA=()=>/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent||'');
@@ -664,7 +736,7 @@ function mobVisits(){
   const o=orgn(ME.org);
   V.mvN=V.mvN||10;if(V.mvFor){const ix=L.findIndex(x=>x[0].id===V.mvFor);if(ix>=V.mvN)V.mvN=Math.ceil((ix+1)/10)*10;V.mvFor=null}
   const shown=L.slice(0,V.mvN),more=L.length-shown.length;
-  return`<h2 style="margin:4px 0 4px">My visits</h2><p style="margin:0 0 12px;color:var(--mute)">${esc(o?o.name:'')} \u00b7 ${L.length} open visit${L.length===1?'':'s'}</p>`+(L.length?`<div style="display:grid;gap:12px">${shown.map(([j,v])=>`<article data-mvisit="${v.id}" data-mjob="${j.id}" style="border:1px solid var(--line);border-left:5px solid var(${COL[v.status]||'--mute'});border-radius:var(--r);background:var(--panel);padding:14px;display:grid;gap:4px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="font-size:16px">${esc(j.number?'Job '+j.number:'Job')} \u00b7 Visit ${v.visitNo||''}</strong><span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap">${esc(v.status||'')}</span></div><div>${esc(j.title||'')}</div><div style="color:var(--mute);font-size:14px">${v.date?esc(fmt(v.date)):'No date set'}${v.bookingWindow?' \u00b7 '+esc(v.bookingWindow):''}</div><div style="font-size:14px">${esc([j.custName,jaddr(j)].filter(Boolean).join(' \u00b7 '))}</div>${j.custPhone?`<div style="font-size:14px">${esc(j.custPhone)}</div>`:''}</article>`).join('')}${more>0?`<button type="button" class="btn ghost" data-mvmore="1" style="width:100%;padding:14px">Show ${Math.min(10,more)} more (${more} not shown)</button>`:''}</div>`:'<p class="empty">No open visits are assigned to your organisation.</p>')}
+  return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:4px 0 4px">My visits</h2><button type="button" class="btn ghost" data-v="chat">Chat <b data-chatbadge>${cBadge()||''}</b></button></div><p style="margin:0 0 12px;color:var(--mute)">${esc(o?o.name:'')} \u00b7 ${L.length} open visit${L.length===1?'':'s'}</p>`+(L.length?`<div style="display:grid;gap:12px">${shown.map(([j,v])=>`<article data-mvisit="${v.id}" data-mjob="${j.id}" style="border:1px solid var(--line);border-left:5px solid var(${COL[v.status]||'--mute'});border-radius:var(--r);background:var(--panel);padding:14px;display:grid;gap:4px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="font-size:16px">${esc(j.number?'Job '+j.number:'Job')} \u00b7 Visit ${v.visitNo||''}</strong><span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap">${esc(v.status||'')}</span></div><div>${esc(j.title||'')}</div><div style="color:var(--mute);font-size:14px">${v.date?esc(fmt(v.date)):'No date set'}${v.bookingWindow?' \u00b7 '+esc(v.bookingWindow):''}</div><div style="font-size:14px">${esc([j.custName,jaddr(j)].filter(Boolean).join(' \u00b7 '))}</div>${j.custPhone?`<div style="font-size:14px">${esc(j.custPhone)}</div>`:''}</article>`).join('')}${more>0?`<button type="button" class="btn ghost" data-mvmore="1" style="width:100%;padding:14px">Show ${Math.min(10,more)} more (${more} not shown)</button>`:''}</div>`:'<p class="empty">No open visits are assigned to your organisation.</p>')}
 (()=>{let was=MOB();const t=()=>{const e=document.getElementById('mobtag');if(e)e.hidden=!MOB();document.body.classList.toggle('mob',MOB());if(!MOB())document.body.classList.remove('menuopen');if(MOB()!==was){was=MOB();try{if(ME&&!document.querySelector('dialog[open]'))render()}catch(x){}}};t();addEventListener('resize',t)})();
 function jobCards(JP){
   if(!JP.all.length)return'<p class="empty">No jobs match these filters. Clear the search or add a new job.</p>';
