@@ -211,7 +211,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 457</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 458</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -801,13 +801,13 @@ const myJobs=()=>isAgentMe()?D.jobs.filter(j=>j.agent===ME.id||(!!ME.org&&(j.sor
 const CFK=['number','title','status','org','jobType','addr','sorg','date','created','notes'];
 const CFV=(j,k)=>k==='number'?String(j.number||''):k==='title'?j.title||'':k==='org'?orgn(j.org)?.name||'':k==='jobType'?D.jobTypes.find(x=>x.id===j.jobType)?.name||'':k==='addr'?jaddr(j):k==='created'?fdt(j.created):k==='agent'?agt(j.agent)?.name||'':k==='sorg'?orgn(j.sorg)?.name||'':k==='date'?(j.date?fmt(j.date)+' '+j.date:''):String(j[k]||'');
 function jobsView(){
-  const q=V.q.toLowerCase();V.cf=V.cf||{};const cfa=Object.entries(V.cf).filter(([k,v])=>v);
+  const q='';V.cf=V.cf||{};const cfa=Object.entries(V.cf).filter(([k,v])=>v);
   const list=myJobs().filter(j=>cfa.every(([k,v])=>CFV(j,k).toLowerCase().includes(v.toLowerCase()))).filter(j=>(V.status===null||V.status.includes(j.status))&&(!ADM()||V.cust===null||V.cust.includes(j.org))&&(!V.agent||(V.agent==='none'?!j.agent:j.agent===V.agent))&&(V.sv===null||V.sv.includes(j.sorg))&&(!q||(j.number+' '+j.title+' '+jaddr(j)+' '+(j.notes||'')+' '+(orgn(j.org)?.name||'')+' '+(agt(j.agent)?.name||'')+' '+(j.status||'')).toLowerCase().includes(q)));
   const open=myJobs().filter(j=>!CLOSED.includes(j.status));
   const JP=pgPage('jobs',[...list].sort((a,b)=>{const x=SK[V.sort](a),y=SK[V.sort](b);return(x>y?1:x<y?-1:0)*V.dir}));
   XP.jobs={head:['Job no.','Job','Status','Organisation','Job type','Address','Assigned Servicer','Date','Created','Job Notes'],get rows(){return JP.all.map(j=>[j.number,j.title,j.status,orgn(j.org)?.name||'',D.jobTypes.find(x=>x.id===j.jobType)?.name||'',jaddr(j)||'',orgn(j.sorg)?.name||'',j.date?fmt(j.date):'',fdt(j.created)||'',j.notes||''])}};
   const stats=[[open.length,'Open jobs'],[open.filter(j=>!j.agent).length,'Unassigned'],[open.filter(j=>j.date===today).length,'Due today'],[open.filter(j=>j.date&&j.date<today).length,'Overdue']];
-  return`<div class="jsearch flt"><input class="in" type="search" id="q" placeholder="Search jobs by number, title, organisation, service agent, address, status or notes" value="${esc(V.q)}" aria-label="Search jobs"></div>
+  return`
   <header class="top"><h1>Jobs</h1>${fpHtml()}
   ${ADM()?mselHtml('cust'):''}${isAgentMe()?'':mselHtml('sv')}
   ${mselHtml('status')}
