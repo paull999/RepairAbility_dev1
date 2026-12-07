@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 478</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 480</span></div>
   <div class="side-foot" id="aispend" hidden style="margin-top:0;padding-top:0;opacity:.75"></div>
 </aside>
 <main id="main"></main>
@@ -362,23 +362,33 @@ function aiSpendDraw(){const el=$('#aispend');if(!el)return;const a=D.aiSpend;if
 const AI_RATE={inp:3/1e6,out:15/1e6,search:0.01};
 function aiSpendAdd(u){if(!u)return;const a=D.aiSpend||(D.aiSpend={usd:0,runs:0}),usd=((u.input||0)*AI_RATE.inp+(u.output||0)*AI_RATE.out+(u.searches||0)*AI_RATE.search);a.usd=Math.round(((a.usd||0)+usd)*10000)/10000;a.runs=(a.runs||0)+1;a.last=new Date().toISOString();save();aiSpendDraw()}
 const umKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const UMF=[['parentCompany','Parent Company'],['parentCountry','Parent Country'],['segment','Segment'],['notes','Notes']];
+const UMF=[['parentCompany','Parent Company'],['parentCountry','Parent Country'],['segment','Segment'],['logo','Logo'],['notes','Notes']];
+const umImg=v=>v?`<img src="${esc(v)}" alt="Logo" style="max-width:56px;max-height:32px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px;display:block">`:'\u2014';
 function umDiff(found){const adds=[],chg=[],seen=new Set();for(const f of found||[]){const k=umKey(f.name);if(!k||seen.has(k))continue;seen.add(k);const ex=D.manufacturers.find(m=>umKey(m.name)===k);
-  if(!ex){adds.push({name:String(f.name).trim(),parentCompany:f.parentCompany||'',parentCountry:f.parentCountry||'',segment:f.segment||'',notes:f.notes||''});continue}
-  for(const[fk,fl]of UMF){const nv=String(f[fk]||'').trim(),ov=String(ex[fk]||'').trim();if(!nv||nv.toLowerCase()===ov.toLowerCase())continue;if(fk==='notes'&&ov)continue;chg.push({id:ex.id,name:ex.name,fk,fl,ov,nv})}}
+  if(!ex){adds.push({name:String(f.name).trim(),logo:f.logo||'',parentCompany:f.parentCompany||'',parentCountry:f.parentCountry||'',segment:f.segment||'',notes:f.notes||''});continue}
+  for(const[fk,fl]of UMF){const nv=String(f[fk]||'').trim(),ov=String(ex[fk]||'').trim();if(!nv||nv.toLowerCase()===ov.toLowerCase())continue;if((fk==='notes'||fk==='logo')&&ov)continue;chg.push({id:ex.id,name:ex.name,fk,fl,ov,nv})}}
   return{adds,chg}}
 function umDraw(){const c=$('#impc'),S=UMD;if(!S)return;const A=S.adds,C=S.chg;
   c.innerHTML=`<h2 style="margin:0;font-size:20px">Update manufacturer list</h2>
   <p style="margin:0;color:var(--mute);font-size:13px">Found by searching the web. Untick anything you do not want, then confirm. Existing notes are never overwritten.</p>
   ${!A.length&&!C.length?'<p class="empty" style="margin:0">The list is already up to date. Nothing to add or change.</p>':''}
-  ${A.length?`<h3 style="margin:0;font-size:15px">New manufacturers (${A.length})</h3><div class="wrap" style="max-height:260px;overflow:auto"><table data-xp="1"><thead><tr><th></th><th>Manufacturer</th><th>Parent Company</th><th>Parent Country</th><th>Segment</th></tr></thead><tbody>${A.map((a,i)=>`<tr><td><input type="checkbox" data-uma="${i}" checked aria-label="Add ${esc(a.name)}"></td><td><strong>${esc(a.name)}</strong></td><td>${esc(a.parentCompany)}</td><td>${esc(a.parentCountry)}</td><td>${esc(a.segment)}</td></tr>`).join('')}</tbody></table></div>`:''}
-  ${C.length?`<h3 style="margin:0;font-size:15px">Changed values (${C.length})</h3><div class="wrap" style="max-height:260px;overflow:auto"><table data-xp="1"><thead><tr><th></th><th>Manufacturer</th><th>Field</th><th>Current</th><th>New</th></tr></thead><tbody>${C.map((a,i)=>`<tr><td><input type="checkbox" data-umc="${i}" checked aria-label="Change ${esc(a.name)} ${esc(a.fl)}"></td><td><strong>${esc(a.name)}</strong></td><td>${esc(a.fl)}</td><td>${esc(a.ov)||'—'}</td><td>${esc(a.nv)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${A.length?`<h3 style="margin:0;font-size:15px">New manufacturers (${A.length})</h3><div class="wrap" style="max-height:260px;overflow:auto"><table data-xp="1"><thead><tr><th></th><th>Logo</th><th>Manufacturer</th><th>Parent Company</th><th>Parent Country</th><th>Segment</th></tr></thead><tbody>${A.map((a,i)=>`<tr><td><input type="checkbox" data-uma="${i}" checked aria-label="Add ${esc(a.name)}"></td><td>${umImg(a.logo)}</td><td><strong>${esc(a.name)}</strong></td><td>${esc(a.parentCompany)}</td><td>${esc(a.parentCountry)}</td><td>${esc(a.segment)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${C.length?`<h3 style="margin:0;font-size:15px">Changed values (${C.length})</h3><div class="wrap" style="max-height:260px;overflow:auto"><table data-xp="1"><thead><tr><th></th><th>Manufacturer</th><th>Field</th><th>Current</th><th>New</th></tr></thead><tbody>${C.map((a,i)=>`<tr><td><input type="checkbox" data-umc="${i}" checked aria-label="Change ${esc(a.name)} ${esc(a.fl)}"></td><td><strong>${esc(a.name)}</strong></td><td>${esc(a.fl)}</td><td>${a.fk==='logo'?umImg(a.ov):esc(a.ov)||'—'}</td><td>${a.fk==='logo'?umImg(a.nv):esc(a.nv)}</td></tr>`).join('')}</tbody></table></div>`:''}
   <div class="acts" style="display:flex;gap:8px;justify-content:flex-end">${A.length||C.length?'<button class="btn" data-umx="apply">Confirm and update</button>':''}<button class="btn ghost" data-umx="close">${A.length||C.length?'Cancel':'Close'}</button></div>`}
 async function umStart(btn){if(!(typeof SB!=='undefined'&&SB)){errDlg('Update List is not available','This needs the online (Supabase) version of the app, which can run the web research.');return}
-  btn.disabled=true;const t0=btn.textContent;btn.textContent='Researching…';toast('Searching the web for manufacturers. This can take a minute or two.');
-  try{const{data,error}=await SB.functions.invoke('update-manufacturers',{body:{existing:D.manufacturers.map(m=>({name:m.name}))}});
-    if(error){let m=error.message||'The research could not be completed';try{const x=await error.context.json();if(x&&x.error)m=x.error;if(x&&x.usage)aiSpendAdd(x.usage)}catch(e){}errDlg('Update List failed',m);return}
-    aiSpendAdd(data&&data.usage);const d=umDiff((data&&data.manufacturers)||[]);UMD=d;const dl=$('#impd');umDraw();if(!dl.open)dl.showModal()}
+  if(btn.disabled)return;btn.disabled=true;const t0=btn.textContent;
+  const SEGS=['White goods','Kitchen appliances','Floorcare'],found=new Map(),usage={input:0,output:0,searches:0},failed=[];let lastErr='',seen=0;
+  const addU=u=>{if(u){usage.input+=u.input||0;usage.output+=u.output||0;usage.searches+=u.searches||0;seen++}};
+  try{for(let i=0;i<SEGS.length;i++){btn.textContent='Researching '+(i+1)+' of '+SEGS.length+'…';
+      try{const{data,error}=await SB.functions.invoke('update-manufacturers',{body:{segment:SEGS[i],existing:D.manufacturers.map(m=>({name:m.name}))}});
+        if(error){let m=error.message||'The research could not be completed';try{const x=await error.context.json();if(x&&x.error)m=x.error;if(x&&x.usage)addU(x.usage)}catch(e){}failed.push(SEGS[i]);lastErr=m;continue}
+        addU(data&&data.usage);
+        for(const f of(data&&data.manufacturers)||[]){const k=umKey(f.name);if(!k)continue;const o=found.get(k);if(!o){found.set(k,{...f})}else{for(const fk of['parentCompany','parentCountry','notes','logo'])if(!o[fk]&&f[fk])o[fk]=f[fk];const sg=new Set(String(o.segment||'').split(/\s*,\s*/).filter(Boolean));String(f.segment||'').split(/\s*,\s*/).filter(Boolean).forEach(x=>sg.add(x));o.segment=[...sg].join(', ')}}}
+      catch(e){failed.push(SEGS[i]);lastErr=(e&&e.message)||'The research could not be completed'}}
+    if(seen)aiSpendAdd(usage);
+    if(!found.size){errDlg('Update List failed',lastErr||'No manufacturers were found.');return}
+    if(failed.length)toast('Not completed: '+failed.join(', ')+'. Showing what was found.');
+    const d=umDiff([...found.values()]);UMD=d;const dl=$('#impd');umDraw();if(!dl.open)dl.showModal()}
   catch(e){errDlg('Update List failed',(e&&e.message)||'The research could not be completed')}
   finally{btn.disabled=false;btn.textContent=t0}}
 function umApply(){const S=UMD;if(!S)return;let na=0,nc=0;
