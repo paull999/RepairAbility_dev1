@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 463</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 464</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -404,8 +404,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pgs)return;PSZ=+t.value;try{localStorage.setItem('ra_pagesize',String(PSZ))}catch(x){}render()});
 const PGN=new Proxy({},{get:(_,k)=>{const m=/^(\d+)\|/.exec(PGS[k]||'');return m?+m[1]:1}});
 let HF2={};try{HF2=JSON.parse(localStorage.getItem('ra_hidefilters')||'{}')||{}}catch(e){HF2={}}
-const FPK={jobs:()=>({q:V.q||'',status:V.status,cust:V.cust,sv:V.sv,agent:V.agent||'',cf:V.cf||{},sort:V.sort,dir:V.dir}),orgs:()=>{const e=Object.entries(V.tsort||{}).find(([k])=>k.startsWith('orgs:'));return{otype:V.otype||'',ocf:V.ocf||{},osort:e?{key:e[0],c:e[1].c,d:e[1].d}:null}},users:()=>{const g=ugrid();return{uorg:UORG||'',ucf:V.ucf||{},usort:g.sort,udir:g.dir}}};
-const FPA={jobs:f=>{V.q=f.q||'';V.status=f.status===undefined?null:f.status;V.cust=f.cust===undefined?null:f.cust;V.sv=f.sv===undefined?null:f.sv;V.agent=f.agent||'';V.cf={...(f.cf||{})};V.msOpen='';if(f.sort&&SK[f.sort]){V.sort=f.sort;V.dir=f.dir===-1?-1:1}},orgs:f=>{V.otype=f.otype||'';V.ocf={...(f.ocf||{})};if(f.osort!==undefined){V.tsort=V.tsort||{};Object.keys(V.tsort).filter(k=>k.startsWith('orgs:')).forEach(k=>delete V.tsort[k]);if(f.osort)V.tsort[f.osort.key]={c:f.osort.c,d:f.osort.d}}},users:f=>{UORG=f.uorg||'';V.ucf={...(f.ucf||{})};if(f.usort&&UCOLS.some(c=>c.k===f.usort)){const g=ugrid();g.sort=f.usort;g.dir=f.udir===-1?-1:1;save()}}};
+const FPK={jobs:()=>({q:V.q||'',status:V.status,cust:V.cust,sv:V.sv,agent:V.agent||'',cf:V.cf||{},sort:V.sort,dir:V.dir,rowcol:rowColOn()}),orgs:()=>{const e=Object.entries(V.tsort||{}).find(([k])=>k.startsWith('orgs:'));return{otype:V.otype||'',ocf:V.ocf||{},osort:e?{key:e[0],c:e[1].c,d:e[1].d}:null}},users:()=>{const g=ugrid();return{uorg:UORG||'',ucf:V.ucf||{},usort:g.sort,udir:g.dir}}};
+const FPA={jobs:f=>{V.q=f.q||'';V.status=f.status===undefined?null:f.status;V.cust=f.cust===undefined?null:f.cust;V.sv=f.sv===undefined?null:f.sv;V.agent=f.agent||'';V.cf={...(f.cf||{})};V.msOpen='';if(f.sort&&SK[f.sort]){V.sort=f.sort;V.dir=f.dir===-1?-1:1}if(typeof f.rowcol==='boolean'){try{localStorage.setItem('ra_rowcol_'+(ME&&ME.id),f.rowcol?'1':'0')}catch(x){}}},orgs:f=>{V.otype=f.otype||'';V.ocf={...(f.ocf||{})};if(f.osort!==undefined){V.tsort=V.tsort||{};Object.keys(V.tsort).filter(k=>k.startsWith('orgs:')).forEach(k=>delete V.tsort[k]);if(f.osort)V.tsort[f.osort.key]={c:f.osort.c,d:f.osort.d}}},users:f=>{UORG=f.uorg||'';V.ucf={...(f.ucf||{})};if(f.usort&&UCOLS.some(c=>c.k===f.usort)){const g=ugrid();g.sort=f.usort;g.dir=f.udir===-1?-1:1;save()}}};
 const fpMe=()=>ME&&D.users.find(u=>u.id===ME.id);
 const fpList=v=>{const u=fpMe();return(u&&u.filterProfiles&&u.filterProfiles[v])||[]};
 const fpHtml=()=>{if(MOB()||!ME||!FPK[V.view])return'';const l=fpList(V.view),cur=(V.fp||{})[V.view]||'';
