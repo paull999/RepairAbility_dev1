@@ -210,7 +210,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 450</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 451</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1038,7 +1038,7 @@ function applyViewType(){const main=$('#main');if(!main)return;const cards=vtGet
     w.style.display='none';w.after(box)})}
 function clampRows(){document.querySelectorAll('#main table.sheet tbody tr[data-id] td').forEach(td=>{if(td.querySelector('button,input,select,textarea,img')||td.firstElementChild&&td.firstElementChild.classList.contains('clamp3'))return;const txt=td.textContent.trim();if(!txt)return;const d=document.createElement('div');d.className='clamp3';d.innerHTML=td.innerHTML;td.innerHTML='';td.appendChild(d);if(txt.length>40)td.title=txt})}
 function enhanceTables(){document.querySelectorAll('#main table').forEach(t=>{gridSort(t);const ths=[...t.querySelectorAll('thead tr:first-child th')];ths.forEach((th,i)=>{const id=th.textContent.replace(/[\u25b2\u25bc]/g,'').trim();th.dataset.ck=id;if(id){const h=document.createElement('span');h.className='rzh';h.setAttribute('aria-hidden','true');th.appendChild(h)}});t.classList.add('rz');const saved=((ME&&ME.colw)||{})[tblKey(t)];if(saved)applyW(t,ths,saved)})}
-function tabRaw(n){const f=$('#frm');f.querySelectorAll('[data-tab]').forEach(c=>{c.hidden=c.dataset.tab!==n});f.querySelectorAll('[data-tab-btn]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tabBtn===n)));if(f.querySelector('[data-tab-btn="Comms"]'))$('#dlg').style.width=n==='Comms'?'min(960px,96vw)':'min(760px,96vw)';else if(f.querySelector('[data-tab-btn="Job Pricing"]'))$('#dlg').style.width=n==='Job Pricing'?'min(1200px,96vw)':n==='Performance'?'min(940px,96vw)':''}
+function tabRaw(n){const f=$('#frm');f.querySelectorAll('[data-vh]').forEach(h=>{h.hidden=n!=='Details'});f.querySelectorAll('[data-tab]').forEach(c=>{c.hidden=c.dataset.tab!==n});f.querySelectorAll('[data-tab-btn]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tabBtn===n)));if(f.querySelector('[data-tab-btn="Comms"]'))$('#dlg').style.width=n==='Comms'?'min(960px,96vw)':'min(760px,96vw)';else if(f.querySelector('[data-tab-btn="Job Pricing"]'))$('#dlg').style.width=n==='Job Pricing'?'min(1200px,96vw)':n==='Performance'?'min(940px,96vw)':''}
 function padTab(n){const f=$('#frm'),pad=$('#tabpad');if(!f||!pad||!f._h)return;const d=(f._M||0)-(f._h[n]||0);if(d>12){pad.style.display='block';pad.style.height=(d-12)+'px'}else pad.style.display='none'}
 function fitTabs(){const f=$('#frm'),pad=$('#tabpad');if(!f||!pad||!$('#dlg').open)return;const bs=[...f.querySelectorAll('[data-tab-btn]')],cur=(bs.find(b=>b.getAttribute('aria-selected')==='true')||bs[0]);if(!cur)return;pad.style.display='none';f._h={};let M=0,chrome=0;const evl=$('#evlist');if(evl){evl.style.height='0px';evl.style.minHeight='0px'}
   bs.forEach(b=>{tabRaw(b.dataset.tabBtn);const h=f.offsetHeight;f._h[b.dataset.tabBtn]=h;if(b.dataset.tabBtn==='Comms'&&evl)chrome=h;else if(h>M)M=h});
@@ -1355,7 +1355,7 @@ function openForm(type,id){SUBBACK=null;
     if(ty==='ucerts')return`<div id="ucerts" style="grid-column:1/-1"></div>`;
     if(ty==='jobno')return rec.id?'':`<label class="full" id="jobno">${l}<input class="in" type="text" value="${esc(jn((D.jobSeq||0)+1))}" readonly tabindex="-1" aria-readonly="true" style="opacity:.85"></label>`;
     if(ty==='jpartstab')return`<div id="jparts" style="grid-column:1/-1">${rec.id?jpartsBody(rec):'<p class="empty">Save the job first, then add parts here.</p>'}</div>`;
-    if(ty==='jvisitstab')return`<h3 style="grid-column:1/-1;margin:10px 0 -4px;font-size:14px;color:var(--mute);border-top:1px solid var(--line,#ccc);padding-top:12px">Visits</h3><div id="jvisits" style="grid-column:1/-1">${rec.id?visitsBody(rec):'<p class="empty">Save the job first, then add visits here.</p>'}</div>`;
+    if(ty==='jvisitstab')return`<h3 data-vh style="grid-column:1/-1;margin:10px 0 -4px;font-size:14px;color:var(--mute);border-top:1px solid var(--line,#ccc);padding-top:12px">Visits</h3><div id="jvisits" style="grid-column:1/-1">${rec.id?visitsBody(rec):'<p class="empty">Save the job first, then add visits here.</p>'}</div>`;
     if(ty==='jeventstab')return`<div id="jevents" style="grid-column:1/-1">${rec.id?eventsBody(rec):'<p class="empty">Save the job first, then add events here.</p>'}</div>`;
     if(ty==='jfilestab')return`<div id="jfiles" style="grid-column:1/-1">${rec.id?filesBody(rec):'<p class="empty">Save the job first, then add files here.</p>'}</div>`;
     if(ty==='jphotostab')return`<div id="jphotos" style="grid-column:1/-1">${rec.id?photosBody(rec):'<p class="empty">Save the job first, then add photos here.</p>'}</div>`;
