@@ -211,7 +211,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 456</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 457</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -608,8 +608,11 @@ function covMapHtml(){const jts=[...D.jobTypes].sort((a,b)=>String(a.name).local
   <div class="covwrap"><div class="covmap" id="covmap"><svg id="covsvg" role="img" aria-label="Map of servicer coverage across the UK and the Republic of Ireland by postcode district and Eircode routing key"></svg><div class="covbtns"><button type="button" class="btn ghost" data-covz="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-covz="out" aria-label="Zoom out">&minus;</button><button type="button" class="btn ghost" data-covz="reset" aria-label="Show the whole map" style="font-size:13px">All</button></div><label class="covlbl"><input type="checkbox" id="covlab"${V.covlab===false?'':' checked'}> Area labels</label><div class="covtip" id="covtip" hidden></div></div>
   <div class="covside"><h2 style="font-size:15px;margin:0 0 8px">Areas with gaps</h2><div class="covlow" id="covlow"></div></div></div></section>`}
 const HEATC=['#eef2f4','#ffe066','#ffb02e','#ff7a1a','#e0301e','#7a0f1f'];
+/* Jobs on the heat map: a sysadmin sees every job (optionally one customer's); a customer sees the jobs created for them; a servicer sees the jobs currently assigned to them. */
+function heatJobs(){if(ADM())return V.hcust?D.jobs.filter(j=>j.org===V.hcust):D.jobs;const o=ME&&ME.org?orgn(ME.org):null;if(o&&o.orgType==='Customer')return D.jobs.filter(j=>j.org===o.id);if(o&&o.orgType==='Servicer')return D.jobs.filter(j=>j.sorg===o.id);return myJobs()}
 function heatMapHtml(){const jts=[...D.jobTypes].sort((a,b)=>String(a.name).localeCompare(b.name));
-  const sel=`<div style="display:flex;gap:14px;flex-wrap:wrap"><label>Status<select class="in" id="hst" style="width:auto;min-width:160px"><option value="">All statuses</option>${ST.map(x=>`<option value="${esc(x)}"${V.hst===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Job type<select class="in" id="covjt" style="width:auto;min-width:180px"><option value="">All job types</option>${jts.map(t=>`<option value="${esc(t.id)}"${V.hjt===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label></div>`;
+  const cus=ADM()?`<label>Customer<select class="in" id="hcust" style="width:auto;min-width:180px"><option value="">All customers</option>${D.orgs.filter(o=>o.orgType==='Customer').sort((a,b)=>String(a.name).localeCompare(b.name)).map(o=>`<option value="${esc(o.id)}"${V.hcust===o.id?' selected':''}>${esc(o.name)}</option>`).join('')}</select></label>`:'';
+  const sel=`<div style="display:flex;gap:14px;flex-wrap:wrap">${cus}<label>Status<select class="in" id="hst" style="width:auto;min-width:160px"><option value="">All statuses</option>${ST.map(x=>`<option value="${esc(x)}"${V.hst===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Job type<select class="in" id="covjt" style="width:auto;min-width:180px"><option value="">All job types</option>${jts.map(t=>`<option value="${esc(t.id)}"${V.hjt===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label></div>`;
   return covMapHtml().replace('<h2>Servicer coverage by postcode</h2>','<h2>Jobs by postcode</h2>').replace(/<label>Job type<select.*?<\/select><\/label>/s,sel).replace('Areas with gaps','Areas with most jobs').replace('Map of servicer coverage across','Heat map of jobs across')}
 function initCovMap(){const H=V.dtab==='heat';const svg=$('#covsvg');if(!svg)return;const g=covModel(),M=g.M,vb0=(M._vb||'-1150 -10978 1364 2025').split(' ').map(Number);let vb=vb0.slice();
   svg.innerHTML=`<g id="covd">${g.keys.map((k,i)=>`<path data-i="${i}" d="${M[k]}" fill="#ccc"/>`).join('')}</g><g id="covl" pointer-events="none" text-anchor="middle" fill="#fff" font-weight="700" style="paint-order:stroke" stroke="#000b" stroke-linejoin="round"></g>`;
@@ -634,13 +637,13 @@ function initCovMap(){const H=V.dtab==='heat';const svg=$('#covsvg');if(!svg)ret
   document.querySelectorAll('[data-covz]').forEach(b=>b.onclick=()=>{const a=b.dataset.covz;if(a==='in')zoom(.6);else if(a==='out')zoom(1/.6);else{vb=vb0.slice();set()}});
   let hot=[];const heatW=()=>{if(!H)return;const z=vb0[2]/vb[2],w=z<3?12:z<10?6:1.5;hot.forEach(p=>p.style.strokeWidth=w)};
   const paintHeat=()=>{const idx=g.idx||(g.idx=new Map(g.keys.map((k,i)=>[k,i]))),cnt=new Uint16Array(g.n);let nm=0,tot=0;
-    myJobs().forEach(j=>{if(V.hst&&j.status!==V.hst)return;if(V.hjt&&j.jobType!==V.hjt)return;tot++;const i=j.postcode?idx.get(pcOut(j.postcode,j.country)):undefined;if(i==null){nm++;return}cnt[i]++});
+    heatJobs().forEach(j=>{if(V.hst&&j.status!==V.hst)return;if(V.hjt&&j.jobType!==V.hjt)return;tot++;const i=j.postcode?idx.get(pcOut(j.postcode,j.country)):undefined;if(i==null){nm++;return}cnt[i]++});
     C={cnt,who:[],nOrgs:0};let mx=0;cnt.forEach(c=>{if(c>mx)mx=c});const step=Math.max(1,Math.ceil(mx/5)),bin=c=>c?Math.min(5,1+Math.floor((c-1)/step)):0,bins=[0,0,0,0,0,0];
     hot=[];const grp=$('#covd');paths.forEach((p,i)=>{const b=bin(cnt[i]);bins[b]++;p.setAttribute('fill',HEATC[b]);if(b){p.style.stroke=HEATC[b];p.style.strokeOpacity=1;hot.push(p)}else{p.style.stroke='';p.style.strokeOpacity=''}p.style.strokeWidth=''});hot.sort((a,b)=>cnt[a.dataset.i]-cnt[b.dataset.i]).forEach(p=>grp.appendChild(p));heatW();
     const lbl=k=>{if(!k)return'No jobs';const lo=(k-1)*step+1,hi=Math.min(k*step,mx);return lo>=hi?lo+' job'+(lo===1?'':'s'):lo+'\u2013'+hi+' jobs'};
     $('#covkey').innerHTML=HEATC.map((c,i)=>!i||(i-1)*step+1<=mx?`<div><i style="background:${c}"></i><span>${lbl(i)}</span><span style="color:var(--mute)">${bins[i].toLocaleString()}</span></div>`:'').join('');
     const jt=V.hjt?D.jobTypes.find(t=>t.id===V.hjt):null;
-    $('#covcap').textContent='Number of jobs in each postcode district or Eircode routing key'+(V.hst?' with status '+V.hst:'')+(jt?' for '+jt.name+' jobs':'')+'. Scroll or use + and \u2212 to zoom, drag to move.';
+    $('#covcap').textContent='Number of jobs in each postcode district or Eircode routing key'+(V.hst?' with status '+V.hst:'')+(jt?' for '+jt.name+' jobs':'')+(ADM()&&V.hcust&&orgn(V.hcust)?' for '+orgn(V.hcust).name:'')+'. Scroll or use + and \u2212 to zoom, drag to move.';
     $('#covsum').innerHTML=`<strong>${(tot-nm).toLocaleString()}</strong> job${tot-nm===1?'':'s'} shown on the map`+(nm?` · ${nm.toLocaleString()} with no postcode or one that is not on the map`:'')+'.';
     const ac={};cnt.forEach((c,i)=>{if(c){const a=g.pk[i]?g.pk[i].a:g.keys[i];ac[a]=(ac[a]||0)+c}});const top=Object.entries(ac).sort((a,b)=>b[1]-a[1]).slice(0,12);
     $('#covlow').innerHTML=top.length?top.map(x=>`<button type="button" data-covarea="${x[0]}"><strong>${esc(x[0].replace(/^IE:/,'IE '))}</strong><span style="color:var(--mute)">${x[1]} job${x[1]===1?'':'s'}</span></button>`).join(''):'<p class="empty" style="padding:12px">No jobs match.</p>';
@@ -656,6 +659,7 @@ function initCovMap(){const H=V.dtab==='heat';const svg=$('#covsvg');if(!svg)ret
     document.querySelectorAll('[data-covarea]').forEach(b=>b.onclick=()=>fit(g.areas[b.dataset.covarea]))};
   $('#covjt').onchange=e=>{if(H)V.hjt=e.target.value;else V.covjt=e.target.value;paint()};
   if(H)$('#hst').onchange=e=>{V.hst=e.target.value;paint()};
+  if(H&&$('#hcust'))$('#hcust').onchange=e=>{V.hcust=e.target.value;paint()};
   paint();set();if(H)fitJobs()}
 function dashboardView(){
   const J=myJobs(),open=J.filter(j=>!NOBOOK.includes(j.status)),cnt=f=>J.filter(f).length,OPEN_ST=ST.filter(s=>!NOBOOK.includes(s)),t30=day(-30);
