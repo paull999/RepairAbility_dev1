@@ -211,7 +211,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 455</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 456</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -467,7 +467,7 @@ function firstBooked(j){const c=[];(j.log||[]).forEach(e=>{if(!e.at)return;if(e.
 function durTxt(ms){if(!(ms>=0))return'';const m=Math.floor(ms/6e4);if(m<1)return'Less than a minute';const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60,p=[];if(d)p.push(d+(d===1?' day':' days'));if(h)p.push(h+(h===1?' hour':' hours'));if(mi&&d<10)p.push(mi+(mi===1?' minute':' minutes'));return p.join(' ')}
 function statsBody(j){const fb=firstBooked(j),cr=j.created;let v,cap;
   if(!cr){v='Unknown';cap='This job has no created date.'}else if(!fb){v=(j.sorg||j.date)?'Unknown':'Not yet booked';cap=(j.sorg||j.date)?'The job is booked, but the time of the first booking was not recorded.':'Created '+fdtm(cr)+'.'}else{v=durTxt(Math.max(0,new Date(fb)-new Date(cr)));cap='Created '+fdtm(cr)+' · first booked '+fdtm(fb)}
-  return`<label class="full">Create to Book<input class="in" readonly value="${esc(v)}" aria-describedby="jstcap"></label><p id="jstcap" style="margin:6px 0 0;color:var(--mute);font-size:14px">${esc(cap)}</p>`}
+  return`<label class="full">Creation to Booking Time<input class="in" readonly value="${esc(v)}" aria-describedby="jstcap"></label><p id="jstcap" style="margin:6px 0 0;color:var(--mute);font-size:14px">${esc(cap)}</p>`}
 function histBody(j){const l=[...(j.log||[])].sort((a,b)=>(a.at||'')<(b.at||'')?1:-1);
   if(!l.length)return'<p class="empty">No history has been recorded for this job yet. Changes made from now on will appear here.</p>';
   return`<p style="margin:0 0 10px;color:var(--mute);font-size:14px">Automatic record of changes to this job, newest first. Only system administrators can see this tab.</p><div class="wrap" style="overflow:auto;max-height:55vh"><table style="min-width:640px"><thead style="position:sticky;top:0;background:var(--panel)"><tr><th>Date and time</th><th>User</th><th>Event</th></tr></thead><tbody>${l.map(e=>`<tr><td style="white-space:nowrap;vertical-align:top">${esc(fdtm(e.at))}</td><td style="vertical-align:top">${esc(e.byName||'')}</td><td><strong>${esc(e.text||'')}</strong>${(e.changes||[]).map(c=>`<div style="font-size:14px;color:var(--mute)">${esc(c.f)}: ${esc(c.from)} \u2192 ${esc(c.to)}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`}
