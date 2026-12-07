@@ -211,7 +211,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 452</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 453</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -759,7 +759,7 @@ const addrPC=(c,v)=>c==='IE'?ieEircode(v):ukPostcode(v);
 function ctyUpd(){const F=$('#frm');if(!F||!F.elements.country||!F.elements.postcode)return;const ie=F.elements.country.value==='IE',p=F.elements.postcode,l=p.closest('label');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.nodeValue=ie?'Eircode':'Postcode';p.placeholder=ie?'e.g. D02 X285':'e.g. SW1A 1AA';p.setCustomValidity('')}
 const isRA=u=>{const o=u&&D.orgs.find(x=>x.id===u.org);return !!o&&o.orgType==='Servicer'};
 const isAgentMe=()=>isRA(ME);
-function custTag(){const o=ME&&D.orgs.find(x=>x.id===ME.org);const h=document.querySelector('#main header.top h1');if(!h||!o||o.orgType!=='Customer')return;const t=document.createElement('span');t.className='custtag';t.textContent=o.name||'';h.after(t)}
+function custTag(){const o=ME&&D.orgs.find(x=>x.id===ME.org);const h=document.querySelector('#main header.top h1');if(!h||!o||o.orgType!=='Customer'||ADM()||/^\s*repairability\s*$/i.test(o.name||''))return;const t=document.createElement('span');t.className='custtag';t.textContent=o.name||'';h.after(t)}
 let AGBK=0,SUBBACK=null;
 const AGLOCK=['bookingWindow','title','jobType','addr1','addr2','town','county','country','postcode','sorg','agent','jobPrice','custName','custEmail','custPhone'];
 const agLocked=(type,k)=>type==='job'&&isAgentMe()&&AGLOCK.includes(k);
