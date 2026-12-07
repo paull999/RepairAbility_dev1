@@ -58,6 +58,7 @@ header.top h1:has(+.fpg){margin-right:0}.custtag{font-size:18px;font-weight:600;
 .chatthread{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);min-height:0;overflow:hidden}.cempty{display:grid;place-items:center;height:100%}.chh{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--line)}.chbtn{display:flex;gap:8px;flex-wrap:wrap}.cmeta{font-size:13px;color:var(--mute)}.cback{display:none}
 #cmsgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}.cm{max-width:78%;display:grid;gap:2px}.cm.me{align-self:flex-end}.cm .cb{padding:9px 12px;border-radius:14px;background:#eef2f4;overflow-wrap:anywhere}.cm.me .cb{background:var(--acc);color:var(--acc-ink)}.cm .cmt{font-size:11px;color:var(--mute)}.cm.me .cmt{text-align:right}
 #cform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}#cform textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:var(--r);padding:9px 11px;font:inherit;background:#fff}.cnew{display:grid;gap:12px;padding:18px;max-width:560px;align-content:start}.cnew label{display:grid;gap:4px;font-weight:600;font-size:14px}dialog.pvbig{width:auto;max-width:96vw;max-height:96vh;overflow:auto}
+.covmap .covlbl{flex-direction:row;width:auto;white-space:nowrap;position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;display:flex;gap:6px;align-items:center;cursor:pointer;z-index:2}.covmap .covlbl input{width:16px;height:16px;margin:0;flex:none}
 .cimg{display:block;max-width:240px;max-height:240px;border-radius:10px;cursor:zoom-in;margin:0 0 4px;background:#fff}.cm .cb:has(.cimg){padding:6px}.cprev{display:flex;align-items:center;gap:8px;padding:8px 10px 0}.cprev img{max-height:70px;border-radius:8px;border:1px solid var(--line)}.cphoto{cursor:pointer;white-space:nowrap}#cprev:empty{display:none}
 .cq{flex-wrap:wrap;gap:6px}.cq button{padding:6px 12px;font-size:14px}.cq b{margin-left:4px}
 @media(max-width:800px){.chatwrap{grid-template-columns:1fr;height:calc(100vh - 120px)}.chatwrap.hasthread .chatlist{display:none}.chatwrap:not(.hasthread) .chatthread{display:none}.cback{display:inline-flex}.cm{max-width:90%}}
@@ -210,7 +211,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 451</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 452</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -575,7 +576,7 @@ function covMapHtml(){const jts=[...D.jobTypes].sort((a,b)=>String(a.name).local
   return`<section class="dcard" style="margin-top:16px"><div class="covhd"><h2>Servicer coverage by postcode</h2><label>Job type<select class="in" id="covjt" style="width:auto;min-width:180px"><option value="">All job types</option>${jts.map(t=>`<option value="${esc(t.id)}"${V.covjt===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label></div>
   <p class="covcap" id="covcap"></p>
   <div class="covtop"><div class="covkey" id="covkey" aria-label="Key"></div><div id="covsum" style="font-size:14px"></div></div>
-  <div class="covwrap"><div class="covmap" id="covmap"><svg id="covsvg" role="img" aria-label="Map of servicer coverage across the UK and the Republic of Ireland by postcode district and Eircode routing key"></svg><div class="covbtns"><button type="button" class="btn ghost" data-covz="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-covz="out" aria-label="Zoom out">&minus;</button><button type="button" class="btn ghost" data-covz="reset" aria-label="Show the whole map" style="font-size:13px">All</button></div><div class="covtip" id="covtip" hidden></div></div>
+  <div class="covwrap"><div class="covmap" id="covmap"><svg id="covsvg" role="img" aria-label="Map of servicer coverage across the UK and the Republic of Ireland by postcode district and Eircode routing key"></svg><div class="covbtns"><button type="button" class="btn ghost" data-covz="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-covz="out" aria-label="Zoom out">&minus;</button><button type="button" class="btn ghost" data-covz="reset" aria-label="Show the whole map" style="font-size:13px">All</button></div><label class="covlbl"><input type="checkbox" id="covlab"${V.covlab===false?'':' checked'}> Area labels</label><div class="covtip" id="covtip" hidden></div></div>
   <div class="covside"><h2 style="font-size:15px;margin:0 0 8px">Areas with gaps</h2><div class="covlow" id="covlow"></div></div></div></section>`}
 const HEATC=['#eef2f4','#ffe066','#ffb02e','#ff7a1a','#e0301e','#7a0f1f'];
 function heatMapHtml(){const jts=[...D.jobTypes].sort((a,b)=>String(a.name).localeCompare(b.name));
@@ -585,7 +586,7 @@ function initCovMap(){const H=V.dtab==='heat';const svg=$('#covsvg');if(!svg)ret
   svg.innerHTML=`<g id="covd">${g.keys.map((k,i)=>`<path data-i="${i}" d="${M[k]}" fill="#ccc"/>`).join('')}</g><g id="covl" pointer-events="none" text-anchor="middle" fill="#fff" font-weight="700" style="paint-order:stroke" stroke="#000b" stroke-linejoin="round"></g>`;
   const paths=[...svg.querySelectorAll('#covd path')],lab=svg.querySelector('#covl');let C=null,raf=0;
   const scale=()=>{const r=svg.getBoundingClientRect();return{r,s:Math.max(vb[2]/r.width,vb[3]/r.height)}};
-  const labels=()=>{raf=0;const{r,s}=scale(),z=vb0[2]/vb[2],cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2,hw=r.width*s/2,hh=r.height*s/2,x0=cx-hw,x1=cx+hw,y0=cy-hh,y1=cy+hh,dist=z>=3.2,out=[];
+  const labels=()=>{raf=0;const{r,s}=scale(),z=vb0[2]/vb[2],cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2,hw=r.width*s/2,hh=r.height*s/2,x0=cx-hw,x1=cx+hw,y0=cy-hh,y1=cy+hh,dist=z>=3.2,out=[];if(V.covlab===false){lab.innerHTML='';return}
     const fs=(dist?12:12)*s,minW=(dist?30:22)*s;
     const add=(name,b)=>{const w=b[2]-b[0];if(w<minW)return;const mx=(b[0]+b[2])/2,my=(b[1]+b[3])/2;if(mx<x0||mx>x1||my<y0||my>y1)return;out.push(`<text x="${mx.toFixed(1)}" y="${(my+fs*.35).toFixed(1)}" font-size="${fs.toFixed(2)}" stroke-width="${(fs*.28).toFixed(2)}">${esc(name)}</text>`)};
     if(dist)g.keys.forEach((k,i)=>add(k.replace(/^IE:/,''),g.bb[i]));else{for(const a in g.areas)if(a.slice(0,3)!=='IE:')add(a,g.areas[a]);g.keys.forEach((k,i)=>{if(k.slice(0,3)==='IE:')add(k.slice(3),g.bb[i])})}lab.innerHTML=out.join('')};
@@ -600,6 +601,7 @@ function initCovMap(){const H=V.dtab==='heat';const svg=$('#covsvg');if(!svg)ret
     tip.innerHTML='<strong>'+esc(g.keys[i].replace(/^IE:/,''))+'</strong>'+(g.keys[i].slice(0,3)==='IE:'?' (Eircode)':'')+' · '+(H?(n?n+' job'+(n===1?'':'s'):'no jobs'):n?n+' servicer'+(n===1?'':'s'):'no coverage')+(w.length?'<br>'+esc(w.slice(0,6).join(', ')+(w.length>6?' and '+(w.length-6)+' more':'')):'');tip.hidden=false;const wr=wrap.getBoundingClientRect();tip.style.left=Math.min(e.clientX-wr.left+14,wr.width-tip.offsetWidth-6)+'px';tip.style.top=Math.max(4,e.clientY-wr.top-tip.offsetHeight-10)+'px'});
   svg.addEventListener('pointerup',()=>{dr=null;svg.style.cursor=''});svg.addEventListener('pointerleave',()=>{tip.hidden=true});
   const fit=b=>{const{r}=scale(),ar=r.width/r.height,pad=Math.max(b[2]-b[0],b[3]-b[1])*.15+6;let w=b[2]-b[0]+pad*2,h=b[3]-b[1]+pad*2;if(w/h<ar)w=h*ar;else h=w/ar;vb=[(b[0]+b[2])/2-w/2,(b[1]+b[3])/2-h/2,w,h];set()};
+  {const cl=$('#covlab');if(cl)cl.onchange=()=>{V.covlab=cl.checked;if(!raf)raf=requestAnimationFrame(labels)}}
   document.querySelectorAll('[data-covz]').forEach(b=>b.onclick=()=>{const a=b.dataset.covz;if(a==='in')zoom(.6);else if(a==='out')zoom(1/.6);else{vb=vb0.slice();set()}});
   let hot=[];const heatW=()=>{if(!H)return;const z=vb0[2]/vb[2],w=z<3?12:z<10?6:1.5;hot.forEach(p=>p.style.strokeWidth=w)};
   const paintHeat=()=>{const idx=g.idx||(g.idx=new Map(g.keys.map((k,i)=>[k,i]))),cnt=new Uint16Array(g.n);let nm=0,tot=0;
