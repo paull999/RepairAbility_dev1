@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 491</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 492</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1973,6 +1973,17 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.id||!$('#frm'))
   if(t.id==='pwgen'){const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=new Uint32Array(14);crypto.getRandomValues(r);let p=[...r].map(n=>A[n%A.length]).join('');
     if(pwErr(p))p='Aa3'+p.slice(3);i.value=p;i.type='text';i.setCustomValidity('');$('#pwshow').textContent='Hide';
     try{navigator.clipboard&&navigator.clipboard.writeText(p).catch(()=>{})}catch(x){}toast('Password generated. Copy it now to give to the person.')}});
+
+/* hover a photo in any grid to see it full size */
+(()=>{let box=null,im=null,cur=null;
+const mk=()=>{if(box)return;box=document.createElement('div');box.id='hpv';box.style.cssText='position:fixed;z-index:99999;pointer-events:none;display:none;background:#fff;border:1px solid var(--line,#ccc);border-radius:8px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35)';im=document.createElement('img');im.alt='';im.style.cssText='display:block;max-width:min(560px,60vw);max-height:70vh;object-fit:contain';box.appendChild(im);document.body.appendChild(box)};
+const ok=t=>t&&t.tagName==='IMG'&&t.src&&t.closest('table')&&!t.closest('dialog')&&!t.closest('#hpv');
+const pos=e=>{const w=box.offsetWidth,h=box.offsetHeight;let x=e.clientX+18,y=e.clientY+18;if(x+w>innerWidth-8)x=Math.max(8,e.clientX-w-18);if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);box.style.left=x+'px';box.style.top=y+'px'};
+const hide=()=>{cur=null;if(box)box.style.display='none'};
+document.addEventListener('mouseover',e=>{const t=e.target;if(!ok(t)){if(cur&&!(t&&t===cur))hide();return}mk();cur=t;im.onload=()=>{if(cur===t)pos(e)};im.src=t.currentSrc||t.src;box.style.display='block';pos(e)});
+document.addEventListener('mousemove',e=>{if(cur&&box&&box.style.display==='block')pos(e)});
+document.addEventListener('mouseout',e=>{if(e.target===cur)hide()});
+document.addEventListener('scroll',hide,true);document.addEventListener('mousedown',hide)})();
 load();
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{LAST=Date.now()}));
 setInterval(()=>{if(ME&&Date.now()-LAST>18e5)signOut('You were signed out after 30 minutes of inactivity.')},30000);
