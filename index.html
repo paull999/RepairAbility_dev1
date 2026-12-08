@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 489</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 490</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1853,13 +1853,16 @@ function sbAdapter(sb){
   let bgBusy=false,bgAgain=false;
   const fetchBlobs=async()=>{
     const names=[];for(let o=0;;o+=1000){const{data,error}=await sb.storage.from(BK).list('',{limit:1000,offset:o});if(error)throw er(error);data.forEach(x=>names.push(x.name));if(data.length<1000)break}
-    const todo=names.filter(n=>!bmap.has(n));
+    let todo=names.filter(n=>!bmap.has(n));
+    /* photos used by user accounts first, so sign-in does not wait for everything else */
+    const pri=new Set();try{if(!cache.has('users'))await fetchColl('users');JSON.stringify([...(cache.get('users')||new Map()).values()]).replace(/blob:([a-z0-9]+)/g,(m,x)=>pri.add(x))}catch(e){}
+    todo=[...todo.filter(n=>pri.has(n)),...todo.filter(n=>!pri.has(n))];const npri=todo.filter(n=>pri.has(n)).length;
     publishBlobs();
     if(bgBusy){bgAgain=true;return}
     bgBusy=true;
     (async()=>{try{let last=Date.now();
       for(let i=0;i<todo.length;i+=6){await Promise.all(todo.slice(i,i+6).map(async n=>{try{const{data,error}=await sb.storage.from(BK).download(n);if(!error&&data)bmap.set(n,await toDU(data))}catch(e){}}));
-        if(Date.now()-last>1000){last=Date.now();publishBlobs();emit('blobs')}}
+        if(i<npri||Date.now()-last>1000){last=Date.now();publishBlobs();emit('blobs')}}
       const old=new Map();
       for(let a=0;;a+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('coll','blobs').order('id').range(a,a+999);if(error)break;data.forEach(r=>{const x=r.data||{},b=old.get(x.b)||{n:x.n,parts:[],ids:[]};b.parts[x.i]=x.d;b.ids.push(r.id);old.set(x.b,b)});if(data.length<1000)break}
       for(const[id,b]of old){if(b.parts.length<b.n||b.parts.some(x=>x==null))continue;const du=b.parts.join('');
