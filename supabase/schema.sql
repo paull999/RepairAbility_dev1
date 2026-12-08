@@ -257,8 +257,10 @@ declare
   kid uuid; kname text; org jsonb; jt jsonb; pri text; jid text; num integer; j jsonb; pc text;
   ext text := btrim(coalesce(p->>'extRef','')); ttl text := btrim(coalesce(p->>'title',''));
   cn text := btrim(coalesce(p->>'custName','')); a1 text := btrim(coalesce(p->>'addr1',''));
-  lim numeric; basis text := ''; al text; em text := btrim(coalesce(p->>'custEmail',''));
+  lim numeric; basis text := ''; al text; mins numeric; em text := btrim(coalesce(p->>'custEmail',''));
   ex jsonb; f text;
+  mf text := btrim(coalesce(p->>'manufacturer','')); md text := btrim(coalesce(p->>'model',''));
+  sn text := btrim(coalesce(p->>'serialNumber','')); mfr jsonb; mdl jsonb; mfid text := ''; mdid text := ''; unl boolean;
 begin
   select id, name into kid, kname from public.ra_api_keys
    where active and key_hash = encode(digest(coalesce(p_key,''), 'sha256'), 'hex');
@@ -266,7 +268,7 @@ begin
   update public.ra_api_keys set last_used = now() where id = kid;
 
   if jsonb_typeof(p) is distinct from 'object' then raise exception 'The body must be a JSON object' using errcode = 'RA422'; end if;
-  foreach f in array array['title','custName','addr1','postcode'] loop
+  foreach f in array array['title','custName','addr1','postcode','manufacturer','model'] loop
     if btrim(coalesce(p->>f,'')) = '' then raise exception '% is required', f using errcode = 'RA422'; end if;
   end loop;
   if coalesce(p->>'org','') = '' and coalesce(p->>'orgName','') = '' then
@@ -274,6 +276,7 @@ begin
   if coalesce(p->>'jobType','') = '' and coalesce(p->>'jobTypeName','') = '' then
     raise exception 'jobType (job type id) or jobTypeName is required' using errcode = 'RA422'; end if;
   if length(ttl) > 200 or length(cn) > 200 or length(a1) > 200 or length(ext) > 100
+     or length(mf) > 200 or length(md) > 200 or length(sn) > 100
      or length(coalesce(p->>'notes','')) > 4000 then
     raise exception 'A field is too long' using errcode = 'RA422'; end if;
   if em <> '' and em !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'custEmail is not a valid email address' using errcode = 'RA422'; end if;
@@ -302,25 +305,60 @@ begin
     end if;
   end if;
 
+  -- Appliance: match the manufacturer and model to the Manufacturers and Models lists (case-insensitive).
+  -- When there is no match the typed text is kept on the job and the caller is told to raise the notification email.
+  select data into mfr from public.docs where coll = 'manufacturers' and lower(btrim(data->>'name')) = lower(mf) limit 1;
+  if mfr is not null then
+    mfid := mfr->>'id';
+    select data into mdl from public.docs where coll = 'models' and data->>'manufacturer' = mfid
+       and lower(btrim(data->>'modelId')) = lower(md) limit 1;
+    if mdl is not null then mdid := mdl->>'id'; end if;
+  end if;
+  unl := (mdid = '');
+
+  mins := coalesce(nullif(p->>'minutes','')::numeric, nullif(jt->>'minutes','')::numeric);
   num := public.ra_next_job_number();
   jid := 'x' || substr(encode(gen_random_bytes(8), 'hex'), 1, 10);
   j := jsonb_build_object(
     'id', jid, 'number', num, 'title', ttl, 'extRef', ext, 'status', 'New',
     'org', org->>'id', 'jobType', jt->>'id', 'sorg', '', 'agent', '', 'date', '', 'bookingWindow', '',
+    'minutes', to_jsonb(mins),
     'custName', cn, 'custEmail', em, 'custPhone', btrim(coalesce(p->>'custPhone','')),
     'addr1', a1, 'addr2', btrim(coalesce(p->>'addr2','')), 'town', btrim(coalesce(p->>'town','')),
     'county', btrim(coalesce(p->>'county','')), 'postcode', pc,
     'notes', coalesce(p->>'notes',''), 'jobPrice', null,
     'created', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'events', '[]'::jsonb,
-    'log', jsonb_build_array(jsonb_build_object('id', 'l' || substr(encode(gen_random_bytes(6), 'hex'), 1, 10),
+    'visits', '[]'::jsonb, 'log', jsonb_build_array(jsonb_build_object('id', 'l' || substr(encode(gen_random_bytes(6), 'hex'), 1, 10),
       'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'by', 'api',
       'byName', 'API (' || kname || ')', 'kind', 'created', 'text', 'Job created through the API')));
+  j := j || jsonb_build_object('applMfr', mfid, 'applModel', mdid,
+      'applMfrText', case when mfr is null then mf else '' end, 'applModelText', case when unl then md else '' end,
+      'serial', sn, 'applMail', case when unl then lower(coalesce(mfr->>'name', mf) || '|' || md) else '' end);
   insert into public.docs (path, coll, id, data) values ('jobs/' || jid, 'jobs', jid, j);
-  return jsonb_build_object('id', jid, 'number', num, 'duplicate', false);
+  return jsonb_build_object('id', jid, 'number', num, 'duplicate', false, 'unlisted', unl,
+    'manufacturer', coalesce(mfr->>'name', mf), 'model', md, 'serial', sn, 'title', ttl, 'org', org->>'name');
 end $$;
 revoke all on function public.ra_api_create_job(jsonb, text) from public, anon, authenticated;
 grant execute on function public.ra_api_create_job(jsonb, text) to service_role;
+
+-- A new job cannot be inserted without a manufacturer and a model (chosen from the lists or typed in).
+-- Rows that already exist are left alone so older jobs can still be updated.
+create or replace function public.ra_jobs_require_appliance() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.coll = 'jobs' and not exists (select 1 from public.docs d where d.path = new.path) then
+    if not ((coalesce(nullif(btrim(new.data->>'applMfr'), ''), nullif(btrim(new.data->>'applMfrText'), '')) is not null)
+        and (coalesce(nullif(btrim(new.data->>'applModel'), ''), nullif(btrim(new.data->>'applModelText'), '')) is not null)) then
+      raise exception 'A job needs a manufacturer and a model' using errcode = 'RA422';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists ra_jobs_require_appliance on public.docs;
+create trigger ra_jobs_require_appliance before insert on public.docs
+  for each row execute function public.ra_jobs_require_appliance();
+
 
 -- ---------------------------------------------------------------------------
 -- Sign-ups are closed once a SYSADMIN exists. Only the very first account (which
