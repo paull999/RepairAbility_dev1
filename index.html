@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 494</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 495</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -379,12 +379,14 @@ function impDraw(extra){const S=IMPS,c=$('#impc');if(!S)return;
   <input type="file" id="impf" accept=".csv,text/csv,text/plain" hidden>
   <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" data-impx="tpl"${S.stage==='run'?' disabled':''}>Download template</button>${S.stage==='done'&&S.fail.length?'<button class="btn ghost" data-impx="failed">Download failed rows</button>':''}<button class="btn ghost" data-impx="pick"${S.stage==='run'?' disabled':''}>${S.stage==='preview'?'Choose another file':'Choose file'}</button>${S.stage==='preview'&&!S.missing.length&&S.map.length?`<button class="btn" data-impx="go">Import ${S.rows.length.toLocaleString()} row${S.rows.length===1?'':'s'}</button>`:''}<button class="btn ghost" data-impx="close"${S.stage==='run'?' disabled':''}>${S.stage==='done'?'Close':'Cancel'}</button></div>`}
 /* ---- Models: Update screen (manufacturer import / export) ---- */
+/* manufacturers whose models can be imported and exported from the Update screen (the others are greyed out) */
+const MU_OK=['hisense','aeg'];const muOk=m=>MU_OK.includes(String(m&&m.name||'').trim().toLowerCase());
 const MU_HEAD=['Model ID','EAN','Manufacturer','Category','Subcategory','Description','Notes','Weight (kg)','Height (mm)','Width (mm)','Depth (mm)','Installation','Manufacturer website link for this model','Instruction manual link','Picture links'];
 function modelUpdView(){const ms=[...D.manufacturers].sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));
   return`<header class="top" style="margin-top:28px"><h2 style="margin:0 auto 0 0;font-size:18px">Update models from a manufacturer</h2><button class="btn ghost" data-mubk>Back to models</button></header>
   <div style="max-width:560px;display:flex;flex-direction:column;gap:14px">
   <p style="margin:0;color:var(--mute);font-size:13px">Choose a manufacturer, then import its current range into the models list (adding new models, updating existing ones and attaching pictures) or export the range to a CSV file.</p>
-  <label>Manufacturer<select class="in" id="mum" aria-label="Manufacturer"><option value="">Choose a manufacturer</option>${ms.map(m=>`<option value="${esc(m.id)}"${V.mum===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>
+  <label>Manufacturer<select class="in" id="mum" aria-label="Manufacturer"><option value="">Choose a manufacturer</option>${ms.map(m=>`<option value="${esc(m.id)}"${V.mum===m.id?' selected':''}${muOk(m)?'':' style="color:#9aa0a6"'}>${esc(m.name)}</option>`).join('')}</select></label>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-mu="import">Import</button><button class="btn ghost" data-mu="export">Export</button></div>
   <p id="mumsg" role="status" style="margin:0;font-size:14px"></p></div>`}
 async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)msg.textContent=t};
