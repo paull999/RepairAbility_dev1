@@ -59,8 +59,12 @@ You get an `https://` address. Put that address into Supabase's Site URL (step 1
 3. In the app, add people under **People**. Set their email, role, type and organisation, and a
    **Sign-in password** (at least 10 characters). Saving creates their account, already confirmed. Give them
    the password; they can change it with **Change password**. To reset it later, edit the person and enter a new one.
-4. Deploy both Edge Functions from `functions/`: `set-user-password` (used by the person form) and, if you want
-   other systems to create jobs, `create-job` (see `API.md`). Anyone without an account, or whose status is Inactive, is refused.
+4. Deploy the Edge Functions from `functions/`: `set-user-password` (used by the person form) and, if you want
+   other systems to create jobs, `create-job` (see `API.md`; deploy it with JWT checking off, as it checks the API key itself).
+   Anyone without an account, or whose status is Inactive, is refused.
+   For the **Update** screen on the Models tab (Hisense import and export) also deploy `hisense-catalogue` and `fetch-model-images`
+   (both with JWT checking on). They read the Hisense UK product range and pictures on the server, because the browser cannot download them.
+   `create-job` emails the support address when a job arrives with a manufacturer/model that is not on the lists; set the `RESEND_API_KEY` secret for that.
 5. Forgot password: an administrator edits the person and sets a new password. (The **Forgot password?**
    link and **Send reset email** use Supabase's email sender, so they need your own SMTP to be reliable.)
 
@@ -97,7 +101,9 @@ their person record, using each format's channel (Email or Text Message). This i
 `send-message` Edge Function (`supabase functions deploy send-message`). Set the provider secrets for
 the channels you use (Project Settings, Edge Functions, Secrets):
 
-- Email (Resend): `RESEND_API_KEY`, `MAIL_FROM` (a sender on a domain you have verified)
+**Stored file clean-up.** When a photo or file is removed from a job (or a job is deleted), the app calls the `purge-blobs` Edge Function (`supabase functions deploy purge-blobs`). It deletes a stored file from the `photos` bucket only when no record refers to it any more. It needs the `ra_blob_unused` function from `schema.sql`.
+
+- Email (Resend): `RESEND_API_KEY`. All email is sent from `noreply@repairability.co.uk`, so that domain must be verified in Resend
 - Text message (Twilio): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`
 
 Until a channel is set up, the app tells the user the message was not sent and why.

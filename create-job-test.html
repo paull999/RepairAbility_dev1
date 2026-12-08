@@ -94,7 +94,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&'
 const stamp=()=>'TEST-'+new Date().toISOString().replace(/\D/g,'').slice(0,14)+'-'+Math.random().toString(36).slice(2,6);
 const valid=()=>({orgName:$('#org').value||'Acme Facilities',jobTypeName:$('#jt').value||'Boiler service',
   title:'TEST harness '+new Date().toLocaleTimeString('en-GB'),custName:'Test Customer',custEmail:'test@example.com',custPhone:'07000 000000',
-  addr1:'1 High Street',town:'London',postcode:'SW1A 1AA',notes:'Created by the create-job test harness',extRef:stamp()});
+  addr1:'1 High Street',town:'London',postcode:'SW1A 1AA',manufacturer:'Bosch',model:'SMS25AW00G',serialNumber:'TEST-SN-0001',notes:'Created by the create-job test harness',extRef:stamp()});
 const pretty=o=>JSON.stringify(o,null,2);
 const hdrs=(nokey,extra)=>{const h={'Content-Type':'application/json',...(extra||{})};if(!nokey&&$('#key').value.trim())h['x-api-key']=$('#key').value.trim();return h};
 
@@ -152,7 +152,7 @@ async function runChecks(){
   await chk('Body is not JSON','400 (or 401 without a key)',()=>call('POST',null,{raw:'this is not json',key:haveKey?undefined:'ra_x'}),r=>haveKey?r.status===400:r.status===401);
   await chk('Body is a JSON array','400 (or 401 without a key)',()=>call('POST',null,{raw:'[1,2]',key:haveKey?undefined:'ra_x'}),r=>haveKey?r.status===400:r.status===401);
 
-  if(!haveKey){['Missing title','Missing customer name','Missing address line 1','Missing postcode','Postcode not valid','Email not valid','Organisation not found','Job type not found','Neither org nor orgName given','Neither jobType nor jobTypeName given','Title longer than 200 characters']
+  if(!haveKey){['Missing title','Missing customer name','Missing address line 1','Missing postcode','Missing manufacturer','Missing model','Postcode not valid','Email not valid','Organisation not found','Job type not found','Neither org nor orgName given','Neither jobType nor jobTypeName given','Title longer than 200 characters']
     .forEach(n=>need(n,'422','needs an API key'));}
   else{
     const bad=(mut)=>()=>{const b=v();mut(b);return withKey(b)};
@@ -161,6 +161,8 @@ async function runChecks(){
     await chk('Missing customer name','422',bad(b=>{delete b.custName}),is422);
     await chk('Missing address line 1','422',bad(b=>{delete b.addr1}),is422);
     await chk('Missing postcode','422',bad(b=>{delete b.postcode}),is422);
+    await chk('Missing manufacturer','422',bad(b=>{delete b.manufacturer}),is422);
+    await chk('Missing model','422',bad(b=>{delete b.model}),is422);
     await chk('Postcode not valid','422',bad(b=>{b.postcode='ZZ99 9ZZ9'}),is422);
     await chk('Email not valid','422',bad(b=>{b.custEmail='not-an-email'}),is422);
     await chk('Organisation not found','422',bad(b=>{b.orgName='No such organisation '+stamp()}),is422);

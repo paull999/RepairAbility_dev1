@@ -1,7 +1,7 @@
 // RepairAbility: sends the message for a job assignment by email or text message.
 // Called by the app when a Repair Agent is assigned to a job. The caller must be a signed-in,
 // active person. Providers are configured with secrets (set only the ones you need):
-//   Email (Resend):  RESEND_API_KEY, MAIL_FROM  (e.g. "RepairAbility <jobs@yourdomain.com>")
+//   Email (Resend):  RESEND_API_KEY  (all email is sent from noreply@repairability.co.uk, a verified Resend domain)
 //   Text (Twilio):   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM (number or sender name)
 //   supabase functions deploy send-message        (JWT verification stays ON)
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -42,8 +42,10 @@ Deno.serve(async (req: Request) => {
 
   if (b.channel === 'Email') {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return reply(422, { error: 'The email address is not valid' });
-    const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('MAIL_FROM');
-    if (!key || !from) return reply(501, { error: 'Email sending has not been set up yet (RESEND_API_KEY and MAIL_FROM)' });
+    // Every email is sent from this address (the domain must be verified in Resend).
+    const from = 'RepairAbility <noreply@repairability.co.uk>';
+    const key = Deno.env.get('RESEND_API_KEY');
+    if (!key) return reply(501, { error: 'Email sending has not been set up yet (RESEND_API_KEY)' });
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },

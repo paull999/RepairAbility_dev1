@@ -34,6 +34,25 @@ Deno.serve(async (req: Request) => {
     console.error('create-job failed', error);
     return reply(500, { error: 'The job could not be created' });
   }
-  const d = data as { id: string; number: number; duplicate: boolean };
+  const d = data as { id: string; number: number; duplicate: boolean; unlisted?: boolean; manufacturer?: string; model?: string; serial?: string; title?: string; org?: string };
+  // A manufacturer/model that is not on the Manufacturers / Models lists: tell the support address which call it was typed against.
+  if (!d.duplicate && d.unlisted) {
+    const rk = Deno.env.get('RESEND_API_KEY');
+    if (rk) {
+      try {
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + rk, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: 'RepairAbility <noreply@repairability.co.uk>', to: ['paul.lucas@outlook.com'],
+            subject: 'Unlisted appliance on call ' + d.number,
+            text: 'A job was created through the API with a manufacturer/model that is not on the lists.\n\nCall number: ' + d.number +
+              '\nManufacturer: ' + (d.manufacturer || '') + '\nModel ID: ' + (d.model || '') + (d.serial ? '\nSerial number: ' + d.serial : '') +
+              '\nJob title: ' + (d.title || '') + '\nOrganisation: ' + (d.org || ''),
+          }),
+        });
+        if (!r.ok) console.error('unlisted-appliance email', r.status, await r.text());
+      } catch (e) { console.error('unlisted-appliance email failed', String(e)); }
+    } else console.error('unlisted-appliance email not sent: RESEND_API_KEY is not set');
+  }
   return reply(d.duplicate ? 200 : 201, { id: d.id, number: d.number, duplicate: d.duplicate });
 });

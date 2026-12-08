@@ -111,9 +111,10 @@ async function authenticate(c: ReturnType<typeof sb>, req: Request) {
   const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   const key = req.headers.get('x-api-key') || bearer;
   if (!key) throw new Http(401, 'Missing API key. Send it in the x-api-key header.');
-  const { data, error } = await c.rpc('ra_api_check_key', { p_key: key });
+  const { data, error } = await c.rpc('ra_api_key_name', { p_key: key });
   if (error) throw error;
   if (!data) throw new Http(401, 'Invalid or missing API key');
+  return String(data);
 }
 
 type Option = { servicer: R; mode: string; date: string; window: string; load: number };
@@ -128,7 +129,7 @@ async function bookingData(c: ReturnType<typeof sb>, job: R, today: string) {
   const canDo = (o: R) => orgInsured(o, today) && skillOK(o, jt, today) && orgCovers(o, pc);
   const windows = (o: R) => [...(o.useDefaultWindows !== false ? defWindows : (o.bookingWindows || []))]
     .sort((x, y) => (x.start || '').localeCompare(y.start || ''));
-  const load = (o: R, d: string) => jobs.filter((j) => j.sorg === o.id && j.date === d && j.id !== job.id && !['Cancelled', 'Closed', 'Invoiced'].includes(j.status)).length;
+  const load = (o: R, d: string) => jobs.filter((j) => j.sorg === o.id && j.date === d && j.id !== job.id && !['Cancelled', 'Closed', 'Closed Complete', 'Closed Incomplete', 'Invoiced'].includes(j.status)).length;
   const servicers = orgs.filter((o) => o.orgType === 'Servicer' && o.status !== 'Inactive' && canDo(o)).sort((a, b) => a.name.localeCompare(b.name));
   const options: Option[] = [];
   servicers.forEach((o) => {
@@ -149,7 +150,7 @@ async function bookingData(c: ReturnType<typeof sb>, job: R, today: string) {
 }
 function checkJob(job: R | undefined, data: { org?: R }, today: string) {
   if (!job) throw new Http(404, 'No job matches');
-  if (['Cancelled', 'Closed', 'Invoiced'].includes(job.status)) throw new Http(422, 'This job is ' + job.status + ' and cannot be booked');
+  if (['Cancelled', 'Closed', 'Closed Complete', 'Closed Incomplete', 'Invoiced'].includes(job.status)) throw new Http(422, 'This job is ' + job.status + ' and cannot be booked');
   if (!agFind(data.org, job.jobType, job.date || '', today))
     throw new Http(422, 'No agreed price has been found for ' + (data.org ? data.org.name : 'this organisation') + ' and this job type, so the job cannot be booked');
 }
@@ -189,7 +190,7 @@ async function getBookings(c: ReturnType<typeof sb>, body: R) {
 }
 
 // ---- confirm-booking ----------------------------------------------------------------------------------
-async function confirmBooking(c: ReturnType<typeof sb>, body: R) {
+async function confirmBooking(c: ReturnType<typeof sb>, body: R, keyName = 'API') {
   const key = String(body.key || '').trim();
   if (!key) throw new Http(422, 'key is required');
   const { data: rows, error } = await c.from('ra_booking_options').select('*').eq('key', key).limit(1);
@@ -217,7 +218,21 @@ async function confirmBooking(c: ReturnType<typeof sb>, body: R) {
   patch.date = mode === 'Assign only' ? '' : opt.book_date;
   patch.bookingWindow = mode === 'Book to a booking window' ? opt.book_window : '';
   Object.assign(patch, calcCov(o, d.sysCov, job!.postcode || ''));
-  const next = { ...job, ...patch };
+  // Job history entries (shown on the job's History tab to system administrators).
+  const at = new Date().toISOString();
+  const who = 'API (' + keyName + ')';
+  const mk = (text: string, changes?: R[]) => ({ id: 'l' + crypto.randomUUID().replace(/-/g, '').slice(0, 10), at, by: 'api', byName: who, kind: changes ? 'edit' : 'status', text, ...(changes ? { changes } : {}) });
+  const entries: R[] = [];
+  if ((job!.status || 'New') !== 'Booked') entries.push(mk('Status changed: ' + (job!.status || 'New') + ' \u2192 Booked'));
+  const nm = (id: string) => (id ? (d.servicers.find((s: R) => s.id === id)?.name ?? id) : '(blank)');
+  const lab: R = { sorg: 'Assigned servicer', agent: 'Service agent', date: 'Scheduled date', bookingWindow: 'Booking window' };
+  const ch: R[] = [];
+  for (const k of ['sorg', 'agent', 'date', 'bookingWindow']) {
+    const a = job![k] || '', b = patch[k] || '';
+    if (a !== b) ch.push({ f: lab[k], from: k === 'sorg' ? nm(a) : (a || '(blank)'), to: k === 'sorg' ? nm(b) : (b || '(blank)') });
+  }
+  if (ch.length) entries.push(mk('Edited: ' + ch.map((x) => x.f).join(', ') + ' (booked through the API)', ch));
+  const next = { ...job, ...patch, log: [...(job!.log || []), ...entries].slice(-500) };
   const { error: ue } = await c.from('docs').update({ data: next }).eq('path', 'jobs/' + job!.id);
   if (ue) throw ue;
   await c.from('ra_booking_options').delete().eq('job_id', job!.id);
@@ -234,11 +249,11 @@ Deno.serve(async (req: Request) => {
   const confirm = path.endsWith('confirm-booking');
   try {
     const c = sb();
-    await authenticate(c, req);
+    const keyName = await authenticate(c, req);
     let body: unknown;
     try { body = await req.json(); } catch { return reply(400, { error: 'The body must be valid JSON' }); }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400, { error: 'The body must be a JSON object' });
-    return reply(200, confirm ? await confirmBooking(c, body as R) : await getBookings(c, body as R));
+    return reply(200, confirm ? await confirmBooking(c, body as R, keyName) : await getBookings(c, body as R));
   } catch (e) {
     if (e instanceof Http) return reply(e.status, { error: e.message });
     console.error('booking api failed', e);

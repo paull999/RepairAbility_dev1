@@ -21,10 +21,13 @@ Deploy the function with `supabase functions deploy create-job --no-verify-jwt`.
 | `custName` | yes | Customer name |
 | `addr1` | yes | Address line 1 |
 | `postcode` | yes | A valid UK postcode; stored in standard form (`SW1A 1AA`) |
+| `manufacturer` | yes | The appliance manufacturer's name. Matched (ignoring case) to the Manufacturers list; if it is not on the list it is stored as typed |
+| `model` | yes | The appliance model ID. Matched to that manufacturer's Models; if it is not on the list it is stored as typed and an email is sent to the support address with the call number |
+| `serialNumber` | no | The appliance serial number |
 | `extRef` | no | Your own reference. Sending the same `extRef` again for the same organisation returns the existing job instead of creating another |
-| `custEmail`, `custPhone`, `addr2`, `town`, `county`, `notes`, `minutes` | no | `minutes` defaults from the job type |
+| `custEmail`, `custPhone`, `addr2`, `town`, `county`, `notes` | no | |
 
-The job is created with status **New** and the next job number. Its first visit (visit 1, a *Site visit* event, not yet closed) is created with it.
+The job is created with status **New** and the next job number.
 
 ## Responses
 
@@ -33,7 +36,7 @@ The job is created with status **New** and the next job number. Its first visit 
 | 201 | Created: `{"id":"x1a2b3c4d5e","number":1560,"duplicate":false}` |
 | 200 | Same `extRef` already exists: the existing job, `"duplicate":true` |
 | 401 | Missing or invalid API key |
-| 422 | Bad data: `{"error":"postcode is not a valid UK postcode"}` |
+| 422 | Bad data, including a missing manufacturer or model: `{"error":"manufacturer is required"}` |
 | 400 / 405 / 500 | Not JSON / not POST / server error |
 
 ## Example

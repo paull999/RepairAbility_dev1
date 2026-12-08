@@ -87,7 +87,11 @@ create trigger ra_before_signup before insert on auth.users
 -- ---------------------------------------------------------------------------
 create or replace function public.ra_job_visible(j jsonb) returns boolean language sql stable as $$
   select case when public.ra_is_admin() then true
-              when public.ra_is_agent() then j->>'agent' = public.ra_my_id()
+              when public.ra_is_agent() then
+                j->>'agent' = public.ra_my_id()
+                or (coalesce(public.ra_my_org(),'') <> '' and (
+                      j->>'sorg' = public.ra_my_org()
+                      or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(j->'visits')='array' then j->'visits' else '[]'::jsonb end) v where v->>'sorg' = public.ra_my_org())))
               when public.ra_is_sysuser() then coalesce(public.ra_my_org(),'') <> '' and j->>'org' = public.ra_my_org()
               else public.ra_is_active() end $$;
 grant execute on function public.ra_job_visible(jsonb) to authenticated;
@@ -108,7 +112,8 @@ create policy docs_insert on public.docs for insert to authenticated with check 
   public.ra_is_admin()
   or (public.ra_is_active() and (
         coll in ('blobs','meta')
-        or (coll = 'jobs' and not public.ra_is_agent() and public.ra_job_visible(data))))
+        or (coll = 'jobs' and public.ra_job_visible(data)
+            and (not public.ra_is_agent() or exists (select 1 from public.docs d where d.coll = 'jobs' and d.id = docs.id)))))
 );
 
 drop policy if exists docs_update on public.docs;
@@ -132,8 +137,8 @@ create policy docs_delete on public.docs for delete to authenticated using (publ
 -- Field-level rules for non-administrators editing a job.
 create or replace function public.ra_guard_jobs() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare k text; locked text[] := array['bookingWindow','title','jobType','addr1','addr2','town','county','postcode',
-                                         'sorg','agent','minutes','jobPrice','custName','custEmail','custPhone','org'];
+declare k text; locked text[] := array['title','jobType','addr1','addr2','town','county','postcode',
+                                       'priority','minutes','jobPrice','custName','custEmail','custPhone','org'];
 begin
   if new.coll <> 'jobs' or public.ra_is_admin() then return new; end if;
   if tg_op = 'UPDATE' then
@@ -146,6 +151,15 @@ begin
           raise exception 'Service agents cannot change %', k using errcode = '42501';
         end if;
       end loop;
+      -- booking fields: a servicer may only book to its own organisation or release the booking
+      if coalesce(new.data->>'sorg','') is distinct from coalesce(old.data->>'sorg','')
+         and coalesce(new.data->>'sorg','') not in ('', coalesce(public.ra_my_org(),'-')) then
+        raise exception 'Service agents can only book jobs to their own organisation' using errcode = '42501';
+      end if;
+      if coalesce(new.data->>'agent','') is distinct from coalesce(old.data->>'agent','')
+         and coalesce(new.data->>'agent','') <> '' then
+        raise exception 'Service agents cannot change agent' using errcode = '42501';
+      end if;
     end if;
   end if;
   return new;
@@ -244,7 +258,9 @@ declare
   ext text := btrim(coalesce(p->>'extRef','')); ttl text := btrim(coalesce(p->>'title',''));
   cn text := btrim(coalesce(p->>'custName','')); a1 text := btrim(coalesce(p->>'addr1',''));
   lim numeric; basis text := ''; al text; mins numeric; em text := btrim(coalesce(p->>'custEmail',''));
-  ex jsonb; f text; vt text; evid text;
+  ex jsonb; f text;
+  mf text := btrim(coalesce(p->>'manufacturer','')); md text := btrim(coalesce(p->>'model',''));
+  sn text := btrim(coalesce(p->>'serialNumber','')); mfr jsonb; mdl jsonb; mfid text := ''; mdid text := ''; unl boolean;
 begin
   select id, name into kid, kname from public.ra_api_keys
    where active and key_hash = encode(digest(coalesce(p_key,''), 'sha256'), 'hex');
@@ -252,7 +268,7 @@ begin
   update public.ra_api_keys set last_used = now() where id = kid;
 
   if jsonb_typeof(p) is distinct from 'object' then raise exception 'The body must be a JSON object' using errcode = 'RA422'; end if;
-  foreach f in array array['title','custName','addr1','postcode'] loop
+  foreach f in array array['title','custName','addr1','postcode','manufacturer','model'] loop
     if btrim(coalesce(p->>f,'')) = '' then raise exception '% is required', f using errcode = 'RA422'; end if;
   end loop;
   if coalesce(p->>'org','') = '' and coalesce(p->>'orgName','') = '' then
@@ -260,6 +276,7 @@ begin
   if coalesce(p->>'jobType','') = '' and coalesce(p->>'jobTypeName','') = '' then
     raise exception 'jobType (job type id) or jobTypeName is required' using errcode = 'RA422'; end if;
   if length(ttl) > 200 or length(cn) > 200 or length(a1) > 200 or length(ext) > 100
+     or length(mf) > 200 or length(md) > 200 or length(sn) > 100
      or length(coalesce(p->>'notes','')) > 4000 then
     raise exception 'A field is too long' using errcode = 'RA422'; end if;
   if em <> '' and em !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'custEmail is not a valid email address' using errcode = 'RA422'; end if;
@@ -288,14 +305,16 @@ begin
     end if;
   end if;
 
-  -- The first visit is created with the job (the Site visit event type is created if it does not exist yet).
-  select data->>'id' into vt from public.docs where coll = 'eventTypes' and lower(data->>'name') = 'site visit' limit 1;
-  if vt is null then
-    vt := 'x' || substr(encode(gen_random_bytes(8), 'hex'), 1, 10);
-    insert into public.docs (path, coll, id, data) values ('eventTypes/' || vt, 'eventTypes', vt,
-      jsonb_build_object('id', vt, 'name', 'Site visit', 'description', ''));
+  -- Appliance: match the manufacturer and model to the Manufacturers and Models lists (case-insensitive).
+  -- When there is no match the typed text is kept on the job and the caller is told to raise the notification email.
+  select data into mfr from public.docs where coll = 'manufacturers' and lower(btrim(data->>'name')) = lower(mf) limit 1;
+  if mfr is not null then
+    mfid := mfr->>'id';
+    select data into mdl from public.docs where coll = 'models' and data->>'manufacturer' = mfid
+       and lower(btrim(data->>'modelId')) = lower(md) limit 1;
+    if mdl is not null then mdid := mdl->>'id'; end if;
   end if;
-  evid := 'x' || substr(encode(gen_random_bytes(8), 'hex'), 1, 10);
+  unl := (mdid = '');
 
   mins := coalesce(nullif(p->>'minutes','')::numeric, nullif(jt->>'minutes','')::numeric);
   num := public.ra_next_job_number();
@@ -309,15 +328,37 @@ begin
     'county', btrim(coalesce(p->>'county','')), 'postcode', pc,
     'notes', coalesce(p->>'notes',''), 'jobPrice', null,
     'created', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-    'events', jsonb_build_array(jsonb_build_object(
-      'id', evid, 'type', vt, 'by', 'API: ' || kname,
-      'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-      'note', 'Visit 1 created automatically when the job was created', 'visitNo', 1, 'closed', '')));
+    'events', '[]'::jsonb,
+    'visits', '[]'::jsonb, 'log', jsonb_build_array(jsonb_build_object('id', 'l' || substr(encode(gen_random_bytes(6), 'hex'), 1, 10),
+      'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'by', 'api',
+      'byName', 'API (' || kname || ')', 'kind', 'created', 'text', 'Job created through the API')));
+  j := j || jsonb_build_object('applMfr', mfid, 'applModel', mdid,
+      'applMfrText', case when mfr is null then mf else '' end, 'applModelText', case when unl then md else '' end,
+      'serial', sn, 'applMail', case when unl then lower(coalesce(mfr->>'name', mf) || '|' || md) else '' end);
   insert into public.docs (path, coll, id, data) values ('jobs/' || jid, 'jobs', jid, j);
-  return jsonb_build_object('id', jid, 'number', num, 'duplicate', false);
+  return jsonb_build_object('id', jid, 'number', num, 'duplicate', false, 'unlisted', unl,
+    'manufacturer', coalesce(mfr->>'name', mf), 'model', md, 'serial', sn, 'title', ttl, 'org', org->>'name');
 end $$;
 revoke all on function public.ra_api_create_job(jsonb, text) from public, anon, authenticated;
 grant execute on function public.ra_api_create_job(jsonb, text) to service_role;
+
+-- A new job cannot be inserted without a manufacturer and a model (chosen from the lists or typed in).
+-- Rows that already exist are left alone so older jobs can still be updated.
+create or replace function public.ra_jobs_require_appliance() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.coll = 'jobs' and not exists (select 1 from public.docs d where d.path = new.path) then
+    if not ((coalesce(nullif(btrim(new.data->>'applMfr'), ''), nullif(btrim(new.data->>'applMfrText'), '')) is not null)
+        and (coalesce(nullif(btrim(new.data->>'applModel'), ''), nullif(btrim(new.data->>'applModelText'), '')) is not null)) then
+      raise exception 'A job needs a manufacturer and a model' using errcode = 'RA422';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists ra_jobs_require_appliance on public.docs;
+create trigger ra_jobs_require_appliance before insert on public.docs
+  for each row execute function public.ra_jobs_require_appliance();
+
 
 -- ---------------------------------------------------------------------------
 -- Sign-ups are closed once a SYSADMIN exists. Only the very first account (which
@@ -440,3 +481,175 @@ end $$;
 revoke all on function public.ra_api_check_key(text) from public, anon, authenticated;
 grant execute on function public.ra_api_check_key(text) to service_role;
 
+
+-- Stored-file clean-up: which of the given stored-file ids no record refers to any more.
+-- Used by the purge-blobs Edge Function (service role only).
+create or replace function public.ra_blob_unused(ids text[]) returns text[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(i), '{}'::text[])
+  from unnest(ids) as i
+  where i ~ '^[a-z0-9]{3,64}$'
+    and not exists (
+      select 1 from public.docs d
+      where d.coll <> 'blobs' and position('"blob:' || i || '"' in d.data::text) > 0
+    );
+$$;
+revoke all on function public.ra_blob_unused(text[]) from public, anon, authenticated;
+grant execute on function public.ra_blob_unused(text[]) to service_role;
+
+-- ===== Performance at scale (tens of thousands of jobs) =====
+-- Resolve the signed-in user once per query instead of once per row.
+create index if not exists docs_users_email_idx on public.docs (lower(data->>'email')) where coll='users';
+
+create or replace function public.ra_job_vis(j jsonb, me jsonb, agent boolean)
+returns boolean language sql immutable as $$
+  select case
+    when me is null then false
+    when me->>'role' = 'SYSADMIN' then true
+    when agent then
+      j->>'agent' = me->>'id'
+      or (coalesce(me->>'org','') <> '' and (
+            j->>'sorg' = me->>'org'
+            or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(j->'visits')='array' then j->'visits' else '[]'::jsonb end) v where v->>'sorg' = me->>'org')))
+    else coalesce(me->>'org','') <> '' and j->>'org' = me->>'org'
+  end $$;
+
+drop policy if exists docs_select on public.docs;
+create policy docs_select on public.docs for select using (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and (coll <> 'jobs' or public.ra_job_vis(data, (select public.ra_me()), (select public.ra_is_agent())))));
+
+drop policy if exists docs_update on public.docs;
+create policy docs_update on public.docs for update using (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and (coll = any (array['blobs','meta'])
+           or (coll = 'jobs' and public.ra_job_vis(data, (select public.ra_me()), (select public.ra_is_agent()))))));
+
+-- ===== Saved filter profiles (stored on the user record as data.filterProfiles) =====
+-- Non-admins may write only the filterProfiles of their OWN user record; any other change is ignored.
+create or replace function public.ra_guard_users() returns trigger language plpgsql as $$
+declare old_data jsonb;
+begin
+  if new.coll <> 'users' or current_user <> 'authenticated' or public.ra_is_admin() then return new; end if;
+  if tg_op = 'UPDATE' then old_data := old.data;
+  else select d.data into old_data from public.docs d where d.path = new.path; end if;
+  if old_data is null then return new; end if;
+  new.data := (old_data - 'filterProfiles') || case when new.data ? 'filterProfiles' then jsonb_build_object('filterProfiles', new.data->'filterProfiles') else '{}'::jsonb end;
+  return new;
+end $$;
+
+drop trigger if exists ra_guard_users on public.docs;
+create trigger ra_guard_users before insert or update on public.docs
+  for each row execute function public.ra_guard_users();
+
+drop policy if exists docs_insert on public.docs;
+create policy docs_insert on public.docs for insert with check (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and ((coll = any (array['blobs','meta']))
+           or (coll = 'users' and id = (select public.ra_my_id()))
+           or (coll = 'jobs' and public.ra_job_visible(data)
+               and ((not public.ra_is_agent())
+                    or exists (select 1 from public.docs d where d.coll = 'jobs' and d.id = docs.id))))));
+
+drop policy if exists docs_update on public.docs;
+create policy docs_update on public.docs for update using (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and (coll = any (array['blobs','meta'])
+           or (coll = 'users' and id = (select public.ra_my_id()))
+           or (coll = 'jobs' and public.ra_job_vis(data, (select public.ra_me()), (select public.ra_is_agent()))))));
+
+-- ===== Fix: "infinite recursion detected in policy for relation docs" on upserts =====
+-- The insert policy must not query docs directly; use a security-definer helper instead.
+-- ra_guard_users also made security definer and keyed on the JWT role.
+create or replace function public.ra_doc_exists(p_coll text, p_id text) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.docs d where d.coll = p_coll and d.id = p_id) $$;
+
+create or replace function public.ra_guard_users() returns trigger language plpgsql security definer set search_path = public as $$
+declare old_data jsonb;
+begin
+  if new.coll <> 'users' or coalesce(auth.role(),'') <> 'authenticated' or public.ra_is_admin() then return new; end if;
+  if tg_op = 'UPDATE' then old_data := old.data;
+  else select d.data into old_data from public.docs d where d.path = new.path; end if;
+  if old_data is null then return new; end if;
+  new.data := (old_data - 'filterProfiles') || case when new.data ? 'filterProfiles' then jsonb_build_object('filterProfiles', new.data->'filterProfiles') else '{}'::jsonb end;
+  return new;
+end $$;
+
+drop policy if exists docs_insert on public.docs;
+create policy docs_insert on public.docs for insert with check (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and ((coll = any (array['blobs','meta']))
+           or (coll = 'users' and id = (select public.ra_my_id()))
+           or (coll = 'jobs' and public.ra_job_vis(data, (select public.ra_me()), (select public.ra_is_agent()))
+               and ((not (select public.ra_is_agent())) or public.ra_doc_exists('jobs', id))))));
+
+-- ===== Chat with Repairability =====
+-- chats: one doc per conversation {userId, org, orgName, userName, subject, jobId, status, assignee, assigneeName, created}
+-- chatMsgs: one doc per message {chat, cu (conversation owner user id), by, side 'user'|'ra', text, at}  (append-only)
+-- Administrators (Repairability staff) see and answer every conversation; everyone else only their own.
+drop policy if exists docs_select on public.docs;
+create policy docs_select on public.docs for select using (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and (case coll
+             when 'jobs' then public.ra_job_vis(data, (select public.ra_me()), (select public.ra_is_agent()))
+             when 'chats' then data->>'userId' = (select public.ra_my_id())
+             when 'chatMsgs' then data->>'cu' = (select public.ra_my_id())
+             else true end)));
+
+drop policy if exists docs_insert on public.docs;
+create policy docs_insert on public.docs for insert with check (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and ((coll = any (array['blobs','meta']))
+           or (coll = 'users' and id = (select public.ra_my_id()))
+           or (coll = 'chats' and data->>'userId' = (select public.ra_my_id()))
+           or (coll = 'chatMsgs' and data->>'cu' = (select public.ra_my_id()) and data->>'by' = (select public.ra_my_id()) and data->>'side' = 'user')
+           or (coll = 'jobs' and public.ra_job_vis(data, (select public.ra_me()), (select public.ra_is_agent()))
+               and ((not (select public.ra_is_agent())) or public.ra_doc_exists('jobs', id))))));
+
+drop policy if exists docs_update on public.docs;
+create policy docs_update on public.docs for update using (
+  (select public.ra_is_admin())
+  or ((select public.ra_is_active())
+      and (coll = any (array['blobs','meta'])
+           or (coll = 'users' and id = (select public.ra_my_id()))
+           or (coll = 'chats' and data->>'userId' = (select public.ra_my_id()))
+           or (coll = 'jobs' and public.ra_job_vis(data, (select public.ra_me()), (select public.ra_is_agent()))))));
+
+-- Only administrators may assign a conversation: non-admin writes keep the stored assignee.
+create or replace function public.ra_guard_chats() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.coll <> 'chats' or coalesce(auth.role(),'') <> 'authenticated' or public.ra_is_admin() then return new; end if;
+  if tg_op = 'UPDATE' then
+    new.data := new.data || jsonb_build_object('assignee', coalesce(old.data->'assignee', '""'::jsonb), 'assigneeName', coalesce(old.data->'assigneeName', '""'::jsonb));
+  else
+    new.data := new.data || '{"assignee":"","assigneeName":""}'::jsonb;
+  end if;
+  return new;
+end $$;
+drop trigger if exists ra_guard_chats on public.docs;
+create trigger ra_guard_chats before insert or update on public.docs for each row execute function public.ra_guard_chats();
+
+
+-- Job history: jobs created through the API start with a log entry (shown on the job's History tab to
+-- system administrators). The app adds the other entries itself on every save. confirm-booking uses this
+-- to name the API key in the entries it writes.
+create or replace function public.ra_api_key_name(p_key text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare kid uuid; kn text;
+begin
+  select id, name into kid, kn from public.ra_api_keys
+   where active and key_hash = encode(digest(coalesce(p_key,''), 'sha256'), 'hex');
+  if kid is null then return null; end if;
+  update public.ra_api_keys set last_used = now() where id = kid;
+  return kn;
+end $$;
+revoke all on function public.ra_api_key_name(text) from public, anon, authenticated;
+grant execute on function public.ra_api_key_name(text) to service_role;

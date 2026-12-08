@@ -61,7 +61,7 @@ pre{margin:8px 0 0;background:#0f1f1d;color:#d7ebe7;padding:12px;border-radius:8
 
 <section id="s1">
   <h2><span class="n" id="n1">1</span>Generate a new job</h2>
-  <p class="sub">Uses the create-job API. The customer needs an agreed price for the job type, and servicers who cover the postcode and have the skills, or there will be nothing to book.</p>
+  <p class="sub">Uses the create-job API. Every job needs a manufacturer and model (matched against your Manufacturers and Models lists; anything not on the list is accepted as typed and triggers the notification email). The customer needs an agreed price for the job type, and servicers who cover the postcode and have the skills, or there will be nothing to book.</p>
   <div class="grid">
     <div><label for="org">Customer organisation name</label><input id="org" placeholder="Exact name of an active customer"></div>
     <div><label for="jt">Job type name</label><input id="jt" placeholder="Exact job type name"></div>
@@ -69,6 +69,9 @@ pre{margin:8px 0 0;background:#0f1f1d;color:#d7ebe7;padding:12px;border-radius:8
     <div><label for="title">Title</label><input id="title"></div>
     <div><label for="cn">Customer name</label><input id="cn" value="Test Customer"></div>
     <div><label for="a1">Address line 1</label><input id="a1" value="1 High Street"></div>
+    <div><label for="mf">Manufacturer <span class="hint">(required)</span></label><input id="mf" value="Bosch" placeholder="A manufacturer on the list, or any name"></div>
+    <div><label for="md">Model ID <span class="hint">(required)</span></label><input id="md" value="SMS25AW00G" placeholder="A model on the list, or any model ID"></div>
+    <div><label for="sn">Serial number <span class="hint">(optional)</span></label><input id="sn" value="TEST-SN-0001"></div>
     <div><label for="ext">External job ID <span class="hint">(extRef)</span></label><div style="display:flex;gap:6px"><input id="ext" spellcheck="false"><button type="button" class="ghost" id="newext" title="Generate a new external job ID" style="padding:6px 10px">New</button></div></div>
   </div>
   <div class="bar"><button id="gen">Generate new job</button><span id="genst"></span></div>
@@ -139,9 +142,11 @@ const fdate=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short
 $('#gen').onclick=async()=>{
   if(!$('#key').value.trim()){say('#genmsg',false,'Enter your API key first.');return}
   if(!$('#org').value.trim()||!$('#jt').value.trim()){say('#genmsg',false,'Enter the customer organisation and job type names.');return}
+  if(!$('#mf').value.trim()||!$('#md').value.trim()){say('#genmsg',false,'Enter the appliance manufacturer and model ID. Every job needs both.');return}
   $('#gen').disabled=true;say('#genmsg',true,'');
   const r=await api('create-job',{orgName:$('#org').value.trim(),jobTypeName:$('#jt').value.trim(),title:$('#title').value.trim()||'TEST booking',
     custName:$('#cn').value.trim(),addr1:$('#a1').value.trim(),postcode:$('#pc').value.trim(),custEmail:'test@example.com',
+    manufacturer:$('#mf').value.trim(),model:$('#md').value.trim(),serialNumber:$('#sn').value.trim(),
     notes:'Created by the booking API test harness',extRef:$('#ext').value.trim()||stamp()});
   $('#gen').disabled=false;
   if(r.status===201||r.status===200){
