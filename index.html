@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 493</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 494</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -389,6 +389,10 @@ function modelUpdView(){const ms=[...D.manufacturers].sort((a,b)=>String(a.name)
   <p id="mumsg" role="status" style="margin:0;font-size:14px"></p></div>`}
 async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)msg.textContent=t};
   const m=D.manufacturers.find(x=>x.id===(sel&&sel.value));if(!m){say('Choose a manufacturer first.');return}
+  if(String(m.name||'').trim().toLowerCase()==='aeg'){
+    if(kind==='export'){const rs=D.models.filter(x=>x.manufacturer===m.id).sort((p,q)=>String(p.modelId).localeCompare(String(q.modelId),undefined,{sensitivity:'base'})).map(x=>[x.modelId,x.ean,m.name,x.category,x.subcategory,x.description,x.notes,x.weight,x.height,x.width,x.depth,x.install,x.website,x.manualUrl,'']);
+      xpExport({head:MU_HEAD,rows:rs},m.name+' models');say(rs.length?rs.length.toLocaleString()+' '+m.name+' models exported.':'There are no '+m.name+' models yet. The file contains the column headings only, ready to fill in and import.');return}
+    await impOpen('model');say('Choose a file with '+m.name+' models. Set the Manufacturer column to '+m.name+'.');return}
   if(String(m.name||'').trim().toLowerCase()!=='hisense'){say('This capability is not yet implemented for '+m.name+'.');return}
   if(!(typeof SB!=='undefined'&&SB)){say('Importing and exporting Hisense models needs the online (Supabase) version of the app.');return}
   const bs=document.querySelectorAll('[data-mu],[data-mubk]');bs.forEach(b=>b.disabled=true);
