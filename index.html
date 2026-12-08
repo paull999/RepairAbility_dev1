@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 487</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 488</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1846,16 +1846,27 @@ function sbAdapter(sb){
   const BK='photos',bmap=new Map();let brt=null;
   const toDU=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
   const bup=async(id,du)=>{const bl=await(await fetch(du)).blob();const{error}=await sb.storage.from(BK).upload(id,bl,{contentType:bl.type||'application/octet-stream',upsert:false});if(error&&!/exist|duplicate/i.test(error.message||''))throw er(error)};
+  /* Pictures: the list of stored files is read first so sign-in is never held up; the files themselves then download in the background
+     (in batches, refreshing the screen about once a second) so a large photo library cannot make the database look unreachable. */
+  const publishBlobs=()=>{const m=new Map();bmap.forEach((d,id)=>m.set(id+'~0',{b:id,i:0,n:1,d}));cache.set('blobs',m)};
+  let bgBusy=false,bgAgain=false;
   const fetchBlobs=async()=>{
-    const names=[];for(let o=0;;o+=100){const{data,error}=await sb.storage.from(BK).list('',{limit:100,offset:o});if(error)throw er(error);data.forEach(x=>names.push(x.name));if(data.length<100)break}
+    const names=[];for(let o=0;;o+=1000){const{data,error}=await sb.storage.from(BK).list('',{limit:1000,offset:o});if(error)throw er(error);data.forEach(x=>names.push(x.name));if(data.length<1000)break}
     const todo=names.filter(n=>!bmap.has(n));
-    for(let i=0;i<todo.length;i+=6)await Promise.all(todo.slice(i,i+6).map(async n=>{const{data,error}=await sb.storage.from(BK).download(n);if(!error&&data)bmap.set(n,await toDU(data))}));
-    const old=new Map();
-    for(let a=0;;a+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('coll','blobs').order('id').range(a,a+999);if(error)break;data.forEach(r=>{const x=r.data||{},b=old.get(x.b)||{n:x.n,parts:[],ids:[]};b.parts[x.i]=x.d;b.ids.push(r.id);old.set(x.b,b)});if(data.length<1000)break}
-    for(const[id,b]of old){if(b.parts.length<b.n||b.parts.some(x=>x==null))continue;const du=b.parts.join('');
-      if(!bmap.has(id)){try{await bup(id,du)}catch(e){bmap.set(id,du);continue}bmap.set(id,du)}
-      for(const k of b.ids)await sb.from('docs').delete().eq('path','blobs/'+k)}
-    const m=new Map();bmap.forEach((d,id)=>m.set(id+'~0',{b:id,i:0,n:1,d}));cache.set('blobs',m)};
+    publishBlobs();
+    if(bgBusy){bgAgain=true;return}
+    bgBusy=true;
+    (async()=>{try{let last=Date.now();
+      for(let i=0;i<todo.length;i+=6){await Promise.all(todo.slice(i,i+6).map(async n=>{try{const{data,error}=await sb.storage.from(BK).download(n);if(!error&&data)bmap.set(n,await toDU(data))}catch(e){}}));
+        if(Date.now()-last>1000){last=Date.now();publishBlobs();emit('blobs')}}
+      const old=new Map();
+      for(let a=0;;a+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('coll','blobs').order('id').range(a,a+999);if(error)break;data.forEach(r=>{const x=r.data||{},b=old.get(x.b)||{n:x.n,parts:[],ids:[]};b.parts[x.i]=x.d;b.ids.push(r.id);old.set(x.b,b)});if(data.length<1000)break}
+      for(const[id,b]of old){if(b.parts.length<b.n||b.parts.some(x=>x==null))continue;const du=b.parts.join('');
+        if(!bmap.has(id)){try{await bup(id,du)}catch(e){bmap.set(id,du);continue}bmap.set(id,du)}
+        for(const k of b.ids)await sb.from('docs').delete().eq('path','blobs/'+k)}
+      publishBlobs();emit('blobs')}
+    catch(e){console.error(e)}
+    finally{bgBusy=false;if(bgAgain){bgAgain=false;fetchBlobs().then(()=>emit('blobs')).catch(()=>{})}}})()};
   const fetchColl=async c=>{if(c==='blobs')return fetchBlobs();const m=new Map();for(let a=0;;a+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('coll',c).order('id').range(a,a+999);if(error)throw er(error);data.forEach(r=>m.set(r.id,r.data));if(data.length<1000)break}cache.set(c,m)};
   const ensure=()=>{if(ready)return ready;ready=new Promise(res=>{
     chan=sb.channel('ra-docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=p.eventType==='DELETE'?p.old:p.new;if(!r||!r.coll||r.coll==='blobs'||!cache.has(r.coll))return;if(cache.has('blobs')){clearTimeout(brt);brt=setTimeout(()=>fetchBlobs().then(()=>emit('blobs')).catch(()=>{}),1500)}if(p.eventType==='DELETE')cache.get(r.coll).delete(r.id);else cache.get(r.coll).set(r.id,r.data);emit(r.coll)})
