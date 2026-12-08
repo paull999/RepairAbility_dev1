@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 488</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 489</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1306,8 +1306,8 @@ function showLogin(){
   const au=$('#auth'),sm=!D.users.some(u=>u.pwHash&&u.status==='Active'&&u.role==='SYSADMIN');
   const fl=(n,l,t)=>`<label>${l}<input class="in" type="${t}" name="${n}" required autocomplete="${t==='password'?(sm?'new-password':'current-password'):n==='email'?'username':'name'}"></label>`;
   const fs='style="padding:0;display:grid;grid-template-columns:1fr;gap:12px"';
-  au.innerHTML=`<div class="authbox"><div class="brand" style="color:var(--ink);padding:0"><svg class="mk" viewBox="0 0 138 130" aria-hidden="true"><path class="l" d="M62 5A57 57 0 0 0 62 119Z"/><path class="o" d="M75 11A57 57 0 0 1 75 125Z"/><rect class="s" x="45" y="59" width="58" height="20" rx="10"/></svg><span>repair<i>ability</i></span></div>`+(sm?`<div><h2 style="margin:0 0 4px;font-size:20px">Set up RepairAbility</h2><p style="margin:0;color:var(--mute)">No administrator exists yet. Create the first SYSADMIN account.</p></div><form id="af" data-setup="1" ${fs}>${fl('name','Your name','text')}${fl('email','Email','email')}${fl('pw','Password','password')}${fl('pw2','Confirm password','password')}`:`<h2 style="margin:0;font-size:20px">Sign in</h2><form id="af" ${fs}>${fl('email','Email','email')}${fl('pw','Password','password')}`)+`<p id="aerr" style="margin:0;min-height:20px;color:var(--urgent)">${esc(AMSG)}</p>${sm?`<p style="margin:0;color:var(--mute);font-size:13px">${POL}.</p>`:''}<button class="btn" type="submit">${sm?'Create administrator':'Sign in'}</button>${sm?'':'<button type="button" class="btn ghost" data-pw="recover">Forgot password?</button>'}</form></div>`;
-  AMSG='';$('#af').onsubmit=doLogin;
+  au.innerHTML=`<div class="authbox"><div class="brand" style="color:var(--ink);padding:0"><svg class="mk" viewBox="0 0 138 130" aria-hidden="true"><path class="l" d="M62 5A57 57 0 0 0 62 119Z"/><path class="o" d="M75 11A57 57 0 0 1 75 125Z"/><rect class="s" x="45" y="59" width="58" height="20" rx="10"/></svg><span>repair<i>ability</i></span></div>`+(sm?`<div><h2 style="margin:0 0 4px;font-size:20px">Set up RepairAbility</h2><p style="margin:0;color:var(--mute)">No administrator exists yet. Create the first SYSADMIN account.</p></div><form id="af" data-setup="1" ${fs}>${fl('name','Your name','text')}${fl('email','Email','email')}${fl('pw','Password','password')}${fl('pw2','Confirm password','password')}`:`<h2 style="margin:0;font-size:20px">Sign in</h2><form id="af" ${fs}>${fl('email','Email','email')}${fl('pw','Password','password')}`)+`<p id="aerr" style="margin:0;min-height:20px;color:var(--urgent)">${esc(AMSG)}</p>${sm?`<p style="margin:0;color:var(--mute);font-size:13px">${POL}.</p>`:''}<button class="btn" type="submit">${sm?'Create administrator':'Sign in'}</button>${sm?'':'<button type="button" class="btn ghost" data-pw="recover">Forgot password?</button>'}</form><p id="authver" style="margin:0;color:var(--mute);font-size:12px;text-align:center"></p></div>`;
+  AMSG='';authVer();$('#af').onsubmit=doLogin;
 }
 async function doLogin(e){
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),err=m=>{$('#aerr').textContent=m};
@@ -1325,6 +1325,7 @@ async function doLogin(e){
   try{sessionStorage.setItem('sa_sess',ME.id)}catch(x){}
   LAST=Date.now();V.view='jobs';render();
 }
+function authVer(){const v=$('#authver'),a=$('#appver');if(v&&a)v.textContent=a.textContent}
 function signOut(m){if(window.SB_MODE){try{sessionStorage.setItem('ra_msg',m||'')}catch(x){}ME=null;document.body.style.visibility='hidden';Promise.resolve(window.SB&&SB.auth.signOut()).catch(()=>{}).finally(()=>location.reload());return}ME=null;AMSG=m||'';try{sessionStorage.removeItem('sa_sess')}catch(x){}document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#auth').hidden=true;render()}
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const phHtml=(s,logo)=>logo?(s?`<img src="${esc(s)}" alt="Logo" style="max-width:160px;max-height:64px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px">`:`<div style="width:160px;height:64px;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--mute);font-size:12px">No logo</div>`):s?`<img src="${esc(s)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:`<div style="width:64px;height:64px;border-radius:50%;background:var(--hi);display:grid;place-items:center;color:var(--mute);font-size:12px">No photo</div>`;
@@ -1899,7 +1900,7 @@ function sbLogin(mode){
     in:['Sign in',fl('email','Email','email','username')+fl('pw','Password','password','current-password')+(window.SBOPEN?'':'<p style="margin:0;color:var(--mute);font-size:13px">Accounts are created by an administrator.</p>'),'Sign in',links(window.SBOPEN?['up','Create account']:null,['forgot','Forgot password?'])],
     up:['Create your account',`<p style="margin:0;color:var(--mute)">No account exists yet, so the person who signs up now becomes the system administrator. After that, sign-up is closed and administrators create accounts for everyone else.</p>`+fl('name','Your name','text','name')+fl('email','Email','email','username')+fl('pw','Password','password','new-password')+fl('pw2','Confirm password','password','new-password')+`<p style="margin:0;color:var(--mute);font-size:13px">${POL}.</p>`,'Create account',links(['in','Back to sign in'])],
     forgot:['Reset your password',`<p style="margin:0;color:var(--mute)">We will email you a link to choose a new password.</p>`+fl('email','Email','email','username'),'Send reset link',links(['in','Back to sign in'])]}[mode];
-  au.innerHTML=`<div class="authbox">${brand}<h2 style="margin:0;font-size:20px">${T[0]}</h2><form id="af" ${fs}>${T[1]}<p id="aerr" style="margin:0;min-height:20px;color:var(--urgent)" role="alert">${esc(msg||AMSG)}</p><button class="btn" type="submit">${T[2]}</button>${T[3]}</form></div>`;AMSG='';
+  au.innerHTML=`<div class="authbox">${brand}<h2 style="margin:0;font-size:20px">${T[0]}</h2><form id="af" ${fs}>${T[1]}<p id="aerr" style="margin:0;min-height:20px;color:var(--urgent)" role="alert">${esc(msg||AMSG)}</p><button class="btn" type="submit">${T[2]}</button>${T[3]}</form><p style="margin:0;color:var(--mute);font-size:12px;text-align:center" id="authver"></p></div>`;AMSG='';authVer();
   au.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>sbLogin(b.dataset.m));
   const err=(m,ok)=>{const p=$('#aerr');p.textContent=m;p.style.color=ok?'var(--ink)':'var(--urgent)'};
   $('#af').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),em=(f.email||'').trim(),btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
@@ -1957,6 +1958,9 @@ async function sbBoot(){
   try{await bootCloud()}catch(e){CLOUD=false;console.error(e);toast('The database couldn’t be reached.')}
   if(!CLOUD){$('#boot').hidden=true;sbSetup('The database could not be reached or the schema has not been installed. Run supabase/schema.sql in your Supabase project, then reload.');return}
   const em=(session.user.email||'').toLowerCase();
+  const isMe=u=>(u.email||'').toLowerCase()===em&&u.status==='Active';
+  /* the user's record may reference photos that are still downloading, so it is applied only once they arrive */
+  for(let i=0;i<180&&!D.users.some(isMe)&&[...(REM.users||new Map()).values()].some(isMe);i++){applyRemote();if(D.users.some(isMe))break;await new Promise(r=>setTimeout(r,500))}
   ME=D.users.find(u=>(u.email||'').toLowerCase()===em&&u.status==='Active')||null;
   if(!ME){signOut('Your account is not set up as an active user. Ask an administrator.');return}
   LAST=Date.now();V.view='jobs';$('#boot').hidden=true;render();
