@@ -212,7 +212,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 495</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 496</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -400,7 +400,9 @@ async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)ms
   const bs=document.querySelectorAll('[data-mu],[data-mubk]');bs.forEach(b=>b.disabled=true);
   try{const rows=[],seen=new Set();let tp=1;
     for(let p=0;p<tp;p++){say('Reading the Hisense range… page '+(p+1)+(p?' of '+tp:''));
-      let r;try{r=await SB.functions.invoke('hisense-catalogue',{body:{page:p}})}catch(e){say('The Hisense range could not be read: '+((e&&e.message)||'network error'));return}
+      let r;for(let t=0;t<3;t++){try{r=await SB.functions.invoke('hisense-catalogue',{body:{page:p}})}catch(e){say('The Hisense range could not be read: '+((e&&e.message)||'network error'));return}
+        let busy=false;if(r.error){try{const x=await r.error.context.clone().json();busy=/\(429\)/.test((x&&x.error)||'')}catch(_){}}
+        if(!busy)break;for(let k=20;k>0;k--){say('Hisense asked us to slow down. Trying again in '+k+' s…');await new Promise(z=>setTimeout(z,1000))}}
       if(r.error){let t=r.error.message||'The Hisense range could not be read';try{const x=await r.error.context.json();if(x&&x.error)t=x.error}catch(_){}say('The Hisense range could not be read: '+t);return}
       tp=Math.max(1,(r.data&&r.data.totalPages)||1);
       for(const x of(r.data&&r.data.rows)||[]){const k=String(x.modelId).trim().toLowerCase();if(!k||seen.has(k))continue;seen.add(k);rows.push(x)}}
