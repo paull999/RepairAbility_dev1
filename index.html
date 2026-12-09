@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 503</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 504</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1364,9 +1364,9 @@ function setupView(){
   const miss=ADM()?D.orgs.filter(o=>!D.users.some(u=>u.org===o.id)).length:0,wn=miss?`<div class="warnbox" role="alert">${miss===1?'Warning: an organisation in the system is missing an assigned user':'Warning: '+miss+' organisations in the system are missing an assigned user'}</div>`:'';
   return`<header class="top"><h1>Setup</h1></header>${wn}<div class="tabs" role="tablist" style="margin-bottom:6px">${STABS.map(t=>`<button type="button" role="tab" data-stab="${t[0]}" aria-selected="${V.stab===t[0]}">${t[1]}${t[0]==='parts'?' ('+D.parts.length+')':''}</button>`).join('')}</div>`+body.replaceAll('margin-top:28px','margin-top:18px');
 }
-const ATABS=[['manufacturers','Manufacturers'],['models','Models']];
+const ATABS=[['models','Models'],['manufacturers','Manufacturers']];
 function appliancesView(){
-  if(!ATABS.some(t=>t[0]===V.stab))V.stab='manufacturers';
+  if(!ATABS.some(t=>t[0]===V.stab))V.stab='models';
   if(V.stab!=='models')V.mupd=false;
   const body=V.stab==='models'?(V.mupd?modelUpdView():modelView()):manufacturerView();
   return`<header class="top"><h1>Appliances</h1></header><div class="tabs" role="tablist" style="margin-bottom:6px">${ATABS.map(t=>`<button type="button" role="tab" data-stab="${t[0]}" aria-selected="${V.stab===t[0]}">${t[1]}</button>`).join('')}</div>`+body.replaceAll('margin-top:28px','margin-top:18px');
