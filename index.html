@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 518</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 519</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1378,7 +1378,7 @@ async function doLogin(e){
   LAST=Date.now();V.view='jobs';render();
 }
 function authVer(){const v=$('#authver'),a=$('#appver');if(v&&a)v.textContent=a.textContent}
-function signOut(m){if(window.SB_MODE){try{sessionStorage.setItem('ra_msg',m||'')}catch(x){}ME=null;document.body.style.visibility='hidden';Promise.resolve(window.SB&&SB.auth.signOut()).catch(()=>{}).finally(()=>location.reload());return}ME=null;AMSG=m||'';try{sessionStorage.removeItem('sa_sess')}catch(x){}document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#auth').hidden=true;render()}
+function signOut(m){if(window.SB_MODE){try{sessionStorage.setItem('ra_msg',m||'')}catch(x){}ME=null;document.body.style.visibility='hidden';Promise.resolve(window.SB&&SB.auth.signOut({scope:'local'})).catch(()=>{}).finally(()=>location.reload());return}ME=null;AMSG=m||'';try{sessionStorage.removeItem('sa_sess')}catch(x){}document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#auth').hidden=true;render()}
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const phHtml=(s,logo)=>logo?(s?`<img src="${esc(s)}" alt="Logo" style="max-width:160px;max-height:64px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px">`:`<div style="width:160px;height:64px;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--mute);font-size:12px">No logo</div>`):s?`<img src="${esc(s)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:`<div style="width:64px;height:64px;border-radius:50%;background:var(--hi);display:grid;place-items:center;color:var(--mute);font-size:12px">No photo</div>`;
 function resizeLogo(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,320/im.width,128/im.height),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);let u=c.toDataURL('image/png');if(u.length>200000){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,h);u=c.toDataURL('image/jpeg',0.85)}cb(u)};im.onerror=()=>cb(null);im.src=r.result};r.onerror=()=>cb(null);r.readAsDataURL(file)}
@@ -2023,7 +2023,7 @@ async function sbBoot(){
   if(!c.url||!c.anonKey||/YOUR/i.test(c.url+c.anonKey))return sbSetup('Open config.js and enter your Supabase project URL and anon key, then reload this page.');
   SB=window.SB=supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   SB.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){RECOV=true;if(ME){RECOV=false;sbPw('change',ME.id)}}if(ev==='SIGNED_OUT'&&ME)location.reload()});
-  let{data:{session}}=await SB.auth.getSession();
+  let{data:{session}}=await SB.auth.getSession();const FRESH=!session;
   if(!session){try{const r=await SB.rpc('ra_signup_open');window.SBOPEN=r&&r.data===true}catch(x){window.SBOPEN=false}
   $('#boot').hidden=true;session=await new Promise(res=>{SBRES=res;sbLogin('in')});$('#boot').hidden=false}
   window.SBDB=sbAdapter(SB);
@@ -2035,6 +2035,15 @@ async function sbBoot(){
   for(let i=0;i<180&&!D.users.some(isMe)&&[...(REM.users||new Map()).values()].some(isMe);i++){applyRemote();if(D.users.some(isMe))break;await new Promise(r=>setTimeout(r,500))}
   ME=D.users.find(u=>(u.email||'').toLowerCase()===em&&u.status==='Active')||null;
   if(!ME){signOut('Your account is not set up as an active user. Ask an administrator.');return}
+  /* one device at a time: the newest sign-in owns the account, older sessions sign themselves out */
+  {const uid=session.user.id,tk=()=>{try{return localStorage.getItem('ra_dev')||''}catch(x){return ''}},KICK='You were signed out because your account was signed in on another device.';
+    const srv=async()=>{const r=await SB.from('ra_sessions').select('token').eq('user_id',uid).maybeSingle();return r.error?undefined:(r.data?r.data.token:null)};
+    const claim=async()=>{const t=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());const r=await SB.from('ra_sessions').upsert({user_id:uid,token:t,updated_at:new Date().toISOString()});if(!r.error)try{localStorage.setItem('ra_dev',t)}catch(x){}};
+    const cur=FRESH?undefined:await srv();
+    if(FRESH||cur===null)await claim();
+    else if(cur!==undefined&&cur!==tk()){signOut(KICK);return}
+    const chk=async()=>{if(!ME)return;const c=await srv();if(c!==undefined&&c!==null&&c!==tk())signOut(KICK)};
+    setInterval(chk,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});window.addEventListener('focus',chk)}
   LAST=Date.now();V.view='jobs';$('#boot').hidden=true;render();
   if(RECOV)sbPw('change',ME.id);
   else{if(DEEPJOB)setTimeout(openDeepJob,0);setTimeout(sweepBlobs,3000)}

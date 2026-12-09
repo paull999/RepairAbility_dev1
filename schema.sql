@@ -653,3 +653,10 @@ begin
 end $$;
 revoke all on function public.ra_api_key_name(text) from public, anon, authenticated;
 grant execute on function public.ra_api_key_name(text) to service_role;
+
+-- One device at a time: the token of the newest sign-in for each user. Older sessions see a different token and sign themselves out.
+create table if not exists public.ra_sessions(user_id uuid primary key references auth.users(id) on delete cascade, token text not null, updated_at timestamptz not null default now());
+alter table public.ra_sessions enable row level security;
+drop policy if exists ra_sessions_sel on public.ra_sessions; create policy ra_sessions_sel on public.ra_sessions for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists ra_sessions_ins on public.ra_sessions; create policy ra_sessions_ins on public.ra_sessions for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists ra_sessions_upd on public.ra_sessions; create policy ra_sessions_upd on public.ra_sessions for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
