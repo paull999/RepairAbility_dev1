@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 527</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 528</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1962,8 +1962,8 @@ function sbAdapter(sb){
   const fetchBlobs=async()=>{
     const names=[];for(let o=0;;o+=1000){const{data,error}=await sb.storage.from(BK).list('',{limit:1000,offset:o});if(error)throw er(error);data.forEach(x=>names.push(x.name));if(data.length<1000)break}
     let todo=names.filter(n=>!bmap.has(n));
-    /* photos used by user accounts first, so sign-in does not wait for everything else */
-    const pri=new Set();try{if(!cache.has('users'))await fetchColl('users');JSON.stringify([...(cache.get('users')||new Map()).values()]).replace(/blob:([a-z0-9]+)/g,(m,x)=>pri.add(x))}catch(e){}
+    /* photos used by user accounts and by manufacturers, categories and parts first (logos, avatars), so records do not wait behind thousands of model pictures */
+    const pri=new Set();try{for(const c of ['users','manufacturers','appCats','appSubcats','orgs','parts'])if(!cache.has(c))await fetchColl(c);JSON.stringify(['users','manufacturers','appCats','appSubcats','orgs','parts'].map(c=>[...(cache.get(c)||new Map()).values()])).replace(/blob:([a-z0-9]+)/g,(m,x)=>pri.add(x))}catch(e){}
     todo=[...todo.filter(n=>pri.has(n)),...todo.filter(n=>!pri.has(n))];const npri=todo.filter(n=>pri.has(n)).length;
     publishBlobs();
     if(bgBusy){bgAgain=true;return}
