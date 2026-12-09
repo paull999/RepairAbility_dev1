@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 522</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 523</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -2061,6 +2061,14 @@ async function sbBoot(){
   if(!window.supabase)return sbSetup('The Supabase library could not be loaded. Check your internet connection.');
   if(!c.url||!c.anonKey||/YOUR/i.test(c.url+c.anonKey))return sbSetup('Open config.js and enter your Supabase project URL and anon key, then reload this page.');
   SB=window.SB=supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  /* Function calls: make sure the sign-in token is fresh first (a tab left idle can hold an expired one, which made the first call fail),
+     and retry once if the call is refused as unauthorised or never reaches the server. */
+  {const fx=SB.functions,inv=fx.invoke.bind(fx);fx.invoke=async(name,opts)=>{
+    try{await SB.auth.getSession()}catch(e){}
+    let r=await inv(name,opts);const st=r&&r.error&&r.error.context&&r.error.context.status,nm=r&&r.error&&r.error.name;
+    if(st===401||st===403){try{await SB.auth.refreshSession()}catch(e){}r=await inv(name,opts)}
+    else if(nm==='FunctionsFetchError'||nm==='FunctionsRelayError'){await new Promise(z=>setTimeout(z,1500));r=await inv(name,opts)}
+    return r}}
   SB.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){RECOV=true;if(ME){RECOV=false;sbPw('change',ME.id)}}if(ev==='SIGNED_OUT'&&ME)location.reload()});
   let{data:{session}}=await SB.auth.getSession();const FRESH=!session;
   if(!session){try{const r=await SB.rpc('ra_signup_open');window.SBOPEN=r&&r.data===true}catch(x){window.SBOPEN=false}
