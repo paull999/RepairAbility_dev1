@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 519</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 520</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -273,7 +273,7 @@ function xpScan(){impScan();document.querySelectorAll('#main table,#dlg table').
 {let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;xpScan()})}).observe(document.body,{childList:true,subtree:true})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.xp,[data-xpj]');if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.xpj){xpExport(XP.jobs,'Jobs');return}
-  const t=b._t;if(!t)return;xpExport(t._xp||xpRead(t,[...t.tBodies[0].rows]),xpTitle(t))},true);
+  const t=b._t;if(!t)return;if(t._xpAll){t._xpAll().then(d=>xpExport(d,xpTitle(t))).catch(()=>toast('The export could not be made'));return}xpExport(t._xp||xpRead(t,[...t.tBodies[0].rows]),xpTitle(t))},true);
 
 const MSF={status:{all:'All statuses',lbl:'statuses',aria:'Filter by status',items:()=>ST.map(x=>[x,x])},
  sv:{all:'All servicers',lbl:'servicers',aria:'Filter by servicer',items:()=>D.orgs.filter(o=>o.orgType==='Servicer').sort((a,b)=>a.name.localeCompare(b.name)).map(o=>[o.id,o.name])},
@@ -456,7 +456,7 @@ function pageLists(){
   const main=$('#main');if(!main)return;
   main.querySelectorAll('.pager[data-dom]').forEach(x=>x.remove());
   [...main.querySelectorAll('table')].forEach((t,idx)=>{
-    if(V.view==='jobs')return;const tb=t.tBodies[0];if(!tb)return;const rows=[...tb.rows];if(rows.length<=PSIZES[0])return;
+    if(V.view==='jobs'||t.dataset.win)return;const tb=t.tBodies[0];if(!tb)return;const rows=[...tb.rows];if(rows.length<=PSIZES[0])return;
     const key=V.view+(V.view==='setup'||V.view==='appliances'?':'+V.stab:'')+'#'+idx,pg=pgPage(key,rows,rows[0].dataset.id||rows[0].textContent.slice(0,30));
     t._xp=xpRead(t,rows);const keep=new Set(pg.rows);rows.forEach(r=>{if(!keep.has(r))r.remove()});
     const host=t.closest('.wrap')||t;host.insertAdjacentHTML('afterend',pg.html.replace('<div class="pager"','<div class="pager" data-dom="1"'))})}
@@ -584,7 +584,7 @@ async function bootCloud(){
   const unsubs=[];
   const ok=await new Promise(res=>{let done=false;const need=new Set([...COLS,'blobs','meta']);const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(false),12000);
     const seen=n=>s=>{if(!s.metadata.fromCache){need.delete(n);if(!need.size)fin(true)}},bad=()=>fin(false);
-    COLS.forEach(c=>unsubs.push(db.collection(c).onSnapshot(s=>{REM[c]=new Map(s.docs.map(d=>[d.id,d.data()]));APPLYQ=true;seen(c)(s)},bad)));
+    COLS.forEach(c=>unsubs.push(db.collection(c).onSnapshot(s=>{REM[c]=new Map(s.docs.map(d=>[d.id,d.data()]));APPLYQ=true;if(c==='models'&&typeof mgStale==='function')mgStale();seen(c)(s)},bad)));
     unsubs.push(db.collection('blobs').onSnapshot(s=>{const m=new Map();s.docs.forEach(d=>{const x=d.data();if(!x)return;const b=m.get(x.b)||{n:x.n,parts:[]};b.parts[x.i]=x.d;m.set(x.b,b)});BLOBS=m;m.forEach((v,k)=>{if(blobData(k)!=null)BHAVE.add(k)});APPLYQ=true;seen('blobs')(s)},bad));
     unsubs.push(db.doc('meta/app').onSnapshot(s=>{REMMETA=s.exists?s.data():null;APPLYQ=true;seen('meta')(s)},bad))});
   if(!ok){unsubs.forEach(u=>{try{u()}catch(e){}});db=null;toast('The shared database couldn’t be reached, so changes are saved on this device only.');return}
@@ -1172,7 +1172,8 @@ document.addEventListener('dragover',e=>{if(!MPD)return;const t=e.target.closest
 document.addEventListener('drop',e=>{if(!MPD)return;const t=e.target.closest&&e.target.closest('#mpics figure[data-pic]');if(!t||t===MPD){mpClear();return}e.preventDefault();const r=t.getBoundingClientRect(),after=e.clientX>r.left+r.width/2;t.parentNode.insertBefore(MPD,after?t.nextSibling:t);mpClear();mpRefresh()});
 document.addEventListener('dragend',()=>{if(MPD)MPD.style.opacity='';MPD=null;mpClear()});
 function mpRefresh(){const fs=[...document.querySelectorAll('#mpics figure[data-pic]')];fs.forEach((f,i)=>{const b=f.querySelector('.mpb');if(b)b.hidden=i!==0;const l=f.querySelector('[data-mpl]'),r=f.querySelector('[data-mpr]');if(l)l.disabled=i===0;if(r)r.disabled=i===fs.length-1})}
-function modelView(){const CO=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'}),K=new Map(D.models.map(x=>[x,mfName(x.manufacturer)]));const l=[...D.models].sort((a,b)=>CO.compare(K.get(a),K.get(b))||CO.compare(String(a.modelId),String(b.modelId)));
+function modelView(){return mgOn()?mgView():modelViewOld()}
+function modelViewOld(){const CO=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'}),K=new Map(D.models.map(x=>[x,mfName(x.manufacturer)]));const l=[...D.models].sort((a,b)=>CO.compare(K.get(a),K.get(b))||CO.compare(String(a.modelId),String(b.modelId)));
   return`<header class="top" data-noimp="1" style="margin-top:28px"><h2 style="margin:0 auto 0 0;font-size:18px">Appliance models</h2>${ADM()?'<button class="btn ghost" data-mupd title="Import or export a manufacturer\u2019s models">Update</button>':''}<button class="btn" data-new="model"${D.manufacturers.length?'':' disabled title="Add a manufacturer first"'}>Add model</button></header>${D.manufacturers.length?'':'<p style="color:var(--mute);font-size:13px;margin:0 0 10px">Add at least one manufacturer on the Manufacturers tab before adding models.</p>'}${l.length?`<div class="wrap"><table data-xp="1" style="min-width:1600px"><thead><tr><th style="width:64px">Picture</th><th>Manufacturer</th><th>Model ID</th><th>EAN</th><th>Category</th><th>Subcategory</th><th>Description</th><th>Notes</th><th>Weight (kg)</th><th>Height (mm)</th><th>Width (mm)</th><th>Depth (mm)</th><th>Installation</th><th>Website</th><th>Manual</th><th>Files</th></tr></thead><tbody>${l.map(m=>{const u=siteUrl(m.website),um=siteUrl(m.manualUrl);return`<tr data-edit="model" data-id="${m.id}"><td>${(m.pics||[])[0]?`<div style="position:relative;width:48px;height:48px"><img data-lz="${m.id}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;display:block;background:#eef0f2">${m.pics.length>1?`<span title="${m.pics.length} pictures" style="position:absolute;right:2px;bottom:2px;min-width:18px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:600">${m.pics.length}</span>`:''}</div>`:'<span style="color:var(--mute)">\u2014</span>'}</td><td>${esc(mfName(m.manufacturer)||'\u2014')}</td><td><strong>${esc(m.modelId)}</strong></td><td>${esc(m.ean||'\u2014')}</td><td><div class="cl3">${esc(m.category||'')}</div></td><td><div class="cl3">${esc(m.subcategory||'')}</div></td><td><div class="cl3" title="${esc(m.description||'')}">${esc(m.description||'')}</div></td><td><div class="cl3" title="${esc(m.notes||'')}">${esc(m.notes||'')}</div></td><td>${mnum(m.weight)}</td><td>${mnum(m.height)}</td><td>${mnum(m.width)}</td><td>${mnum(m.depth)}</td><td>${esc(m.install||'Freestanding')}</td><td>${u?`<a href="${esc(u)}" data-ext target="_blank" rel="noopener noreferrer">Open</a>`:'\u2014'}</td><td>${um?`<a href="${esc(um)}" data-ext target="_blank" rel="noopener noreferrer">Open</a>`:'\u2014'}</td><td>${(m.files||[]).length||'\u2014'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No models yet. Add the appliance models, with their size and manufacturer link.</p>'}`}
 /* ---- Appliance categories and sub-categories (System Setup) ---- */
 const acN=v=>String(v||'').trim(),acKey=v=>acN(v).toLowerCase();
@@ -1198,7 +1199,7 @@ function photoDiff(old,nw){const a=old.photos||[],b=nw.photos||[],out=[];const l
 const colId=(th,i)=>th.dataset.ck||('col'+i);
 function tblKey(t){let el=t.closest('.wrap')||t;while(el&&!(el.matches&&el.matches('header.top')))el=el.previousElementSibling;const h=el&&el.querySelector('h1,h2');return V.view+':'+(h?h.textContent.trim():'table')}
 function applyW(t,ths,saved){t.style.minWidth='';const nat=ths.map(th=>th.offsetWidth),w=ths.map((th,i)=>saved[colId(th,i)]||nat[i]);t.style.tableLayout='fixed';t.style.width=w.reduce((a,b)=>a+b,0)+'px';ths.forEach((th,i)=>{th.style.width=w[i]+'px'})}
-function gridSort(t){const hr=t.querySelector('thead tr:first-child');if(!hr||hr.querySelector('[data-sort],[data-usort]'))return;const key=tblKey(t);V.tsort=V.tsort||{};const st=V.tsort[key],ths=[...hr.children];
+function gridSort(t){if(t.dataset.win)return;const hr=t.querySelector('thead tr:first-child');if(!hr||hr.querySelector('[data-sort],[data-usort]'))return;const key=tblKey(t);V.tsort=V.tsort||{};const st=V.tsort[key],ths=[...hr.children];
   ths.forEach((th,i)=>{const lab=th.textContent.replace(/[\u25b2\u25bc]/g,'').trim();if(!lab)return;th.dataset.gs=i;th.style.cursor='pointer';th.setAttribute('aria-sort',st&&st.c===i?(st.d>0?'ascending':'descending'):'none');if(st&&st.c===i)th.insertAdjacentHTML('beforeend',st.d>0?' \u25b2':' \u25bc')});
   if(st){const tb=t.tBody||t.querySelector('tbody');if(!tb)return;const val=r=>{const x=(r.children[st.c]?.textContent||'').trim();return x==='\u2014'?'':x},num=x=>{const n=parseFloat(x.replace(/[\u00a3,%]/g,''));return/^[\u00a3]?-?[\d.,]+%?$/.test(x)&&!isNaN(n)?n:null};
     const rows=[...tb.rows].map((r,i)=>({r,i,v:val(r)}));rows.sort((a,b)=>{if(!a.v&&!b.v)return a.i-b.i;if(!a.v)return 1;if(!b.v)return -1;const x=num(a.v),y=num(b.v);const c=x!=null&&y!=null?x-y:a.v.localeCompare(b.v,undefined,{numeric:true,sensitivity:'base'});return c*st.d||a.i-b.i});rows.forEach(o=>tb.appendChild(o.r))}}
@@ -1226,11 +1227,47 @@ function applyViewType(){const main=$('#main');if(!main)return;const cards=vtGet
     w.style.display='none';w.after(box)})}
 function clampRows(){document.querySelectorAll('#main table.sheet tbody tr[data-id] td').forEach(td=>{if(td.querySelector('button,input,select,textarea,img')||td.firstElementChild&&td.firstElementChild.classList.contains('clamp3'))return;const txt=td.textContent.trim();if(!txt)return;const d=document.createElement('div');d.className='clamp3';d.innerHTML=td.innerHTML;td.innerHTML='';td.appendChild(d);if(txt.length>40)td.title=txt})}
 let LZO=null;
-function lazyPics(){const im=document.querySelectorAll('img[data-lz]');if(!im.length)return;
+/* ---- Models grid (online version): the server returns the total and one page at a time, so the grid never waits for the whole list ---- */
+const MG={page:1,q:'',mfr:'',cat:'',sub:'',inst:'',rows:null,total:null,busy:false,key:'',err:'',timer:0};
+const mgOn=()=>!!(window.SB_MODE&&window.SB&&window.SBDB&&window.SBDB.getBlob);
+const mgParams=(off,lim)=>({p_q:MG.q,p_mfr:MG.mfr,p_cat:MG.cat,p_sub:MG.sub,p_inst:MG.inst,p_off:off,p_lim:lim});
+function mgEnsure(){const key=[MG.page,PSZ,MG.q,MG.mfr,MG.cat,MG.sub,MG.inst].join('|');if(key===MG.key||MG.busy)return;MG.key=key;MG.busy=true;
+  const pg=MG.page;
+  Promise.resolve(SB.rpc('ra_models_page',mgParams((pg-1)*PSZ,PSZ))).then(r=>{
+    if(r.error)throw r.error;const rows=r.data||[];
+    if(!rows.length&&pg>1){MG.page=1;MG.key='';return}
+    MG.rows=rows;MG.total=rows.length?+rows[0].total:0;MG.err=''}).catch(e=>{MG.err=(e&&e.message)||'The models could not be read';MG.rows=MG.rows||[];MG.total=MG.total||0})
+  .finally(()=>{MG.busy=false;if(V.view==='appliances'&&V.stab==='models'){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart;render();if(id){const n=document.getElementById(id);if(n){n.focus();try{if(ss!=null)n.setSelectionRange(ss,ss)}catch(x){}}}}})}
+function mgStale(){MG.key='';if(V.view==='appliances'&&V.stab==='models'){clearTimeout(MG.timer);MG.timer=setTimeout(()=>{if(!document.querySelector('dialog[open]'))render()},800)}}
+function mgSet(k,v){MG[k]=v;if(k!=='page')MG.page=1;if(k==='cat'&&MG.sub){const c=D.appCats.find(x=>x.name===v);if(c&&!D.appSubcats.some(s=>s.category===c.id&&s.name===MG.sub))MG.sub=''}MG.key='';const fq=k==='q'&&document.activeElement&&document.activeElement.id==='mgq';render();if(fq){const n=document.getElementById('mgq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}}
+function mgRow(r){const m=r.data||{},ps=m.pics||[],b=ps[0]&&typeof ps[0].data==='string'&&/^blob:[a-z0-9]+$/.test(ps[0].data)?ps[0].data.slice(5):'',u=siteUrl(m.website),um=siteUrl(m.manualUrl);
+  return`<tr data-edit="model" data-id="${esc(r.id)}"><td>${b?`<div style="position:relative;width:48px;height:48px"><img data-mb="${b}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;display:block;background:#eef0f2">${ps.length>1?`<span title="${ps.length} pictures" style="position:absolute;right:2px;bottom:2px;min-width:18px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:600">${ps.length}</span>`:''}</div>`:'<span style="color:var(--mute)">—</span>'}</td><td>${esc(r.mname||'—')}</td><td><strong>${esc(m.modelId)}</strong></td><td>${esc(m.ean||'—')}</td><td><div class="cl3">${esc(m.category||'')}</div></td><td><div class="cl3">${esc(m.subcategory||'')}</div></td><td><div class="cl3" title="${esc(m.description||'')}">${esc(m.description||'')}</div></td><td><div class="cl3" title="${esc(m.notes||'')}">${esc(m.notes||'')}</div></td><td>${mnum(m.weight)}</td><td>${mnum(m.height)}</td><td>${mnum(m.width)}</td><td>${mnum(m.depth)}</td><td>${esc(m.install||'Freestanding')}</td><td>${u?`<a href="${esc(u)}" data-ext target="_blank" rel="noopener noreferrer">Open</a>`:'—'}</td><td>${um?`<a href="${esc(um)}" data-ext target="_blank" rel="noopener noreferrer">Open</a>`:'—'}</td><td>${(m.files||[]).length||'—'}</td></tr>`}
+function mgView(){mgEnsure();const nm=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'});
+  const mf=[...D.manufacturers].sort((a,b)=>nm(a.name,b.name)),cats=[...D.appCats].sort((a,b)=>nm(a.name,b.name)),cc=D.appCats.find(x=>x.name===MG.cat);
+  const subs=[...new Set(D.appSubcats.filter(s=>!cc||s.category===cc.id).map(s=>s.name))].sort(nm);
+  const sel=(k,all,opts)=>`<select class="in" data-mgf="${k}" aria-label="Filter by ${esc(all)}" style="width:auto;min-width:150px"><option value="">${esc(all)}</option>${opts.map(o=>`<option value="${esc(o[0])}"${MG[k]===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const bar=`<div id="gflt" role="search" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><input class="in" type="search" id="mgq" placeholder="Search models" aria-label="Search models" value="${esc(MG.q)}" style="width:auto;min-width:220px">${sel('mfr','All manufacturers',mf.map(m=>[m.id,m.name]))}${sel('cat','All categories',cats.map(c=>[c.name,c.name]))}${sel('sub','All subcategories',subs.map(s=>[s,s]))}${sel('inst','All installations',[['Freestanding','Freestanding'],['Integrated','Integrated']])}<button type="button" class="btn ghost" data-mgx="1">Clear filters</button><span style="color:var(--mute);font-size:13px">${MG.total===null?'Loading models…':MG.total.toLocaleString()+' model'+(MG.total===1?'':'s')}${MG.busy&&MG.total!==null?' · updating…':''}</span></div>`;
+  const pages=Math.max(1,Math.ceil((MG.total||0)/PSZ)),a=MG.total?(MG.page-1)*PSZ+1:0,z=Math.min(MG.total||0,MG.page*PSZ);
+  const pager=MG.total?`<div class="pager" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0"><span style="color:var(--mute);font-size:13px">${a.toLocaleString()}–${z.toLocaleString()} of ${MG.total.toLocaleString()}</span><button class="btn ghost" data-mgp="first"${MG.page<=1?' disabled':''}>«</button><button class="btn ghost" data-mgp="-1"${MG.page<=1?' disabled':''}>‹ Prev</button><span style="font-size:13px">Page ${MG.page} of ${pages}</span><button class="btn ghost" data-mgp="1"${MG.page>=pages?' disabled':''}>Next ›</button><button class="btn ghost" data-mgp="last"${MG.page>=pages?' disabled':''}>»</button><select class="in" data-pgs="1" aria-label="Rows per page" style="width:auto">${PSIZES.map(n=>`<option value="${n}"${n===PSZ?' selected':''}>${n} per page</option>`).join('')}</select></div>`:'';
+  const body=MG.rows===null?'<p class="empty">Loading models…</p>':MG.err?`<p class="empty" style="color:#b4281e">${esc(MG.err)}</p>`:!MG.total?`<p class="empty">${MG.q||MG.mfr||MG.cat||MG.sub||MG.inst?'No models match those filters.':'No models yet. Add the appliance models, with their size and manufacturer link.'}</p>`:
+    `<div class="wrap"><table data-win="1" id="mgt" style="min-width:1600px"><thead><tr><th style="width:64px">Picture</th><th>Manufacturer</th><th>Model ID</th><th>EAN</th><th>Category</th><th>Subcategory</th><th>Description</th><th>Notes</th><th>Weight (kg)</th><th>Height (mm)</th><th>Width (mm)</th><th>Depth (mm)</th><th>Installation</th><th>Website</th><th>Manual</th><th>Files</th></tr></thead><tbody>${MG.rows.map(mgRow).join('')}</tbody></table></div>${pager}`;
+  return`<header class="top" data-noimp="1" style="margin-top:28px"><h2 style="margin:0 auto 0 0;font-size:18px">Appliance models</h2>${ADM()?'<button class="btn ghost" data-mupd title="Import or export a manufacturer’s models">Update</button>':''}<button class="btn" data-new="model"${D.manufacturers.length?'':' disabled title="Add a manufacturer first"'}>Add model</button></header>${D.manufacturers.length?'':'<p style="color:var(--mute);font-size:13px;margin:0 0 10px">Add at least one manufacturer on the Manufacturers tab before adding models.</p>'}${bar}${body}`}
+function mgPost(){const t=document.getElementById('mgt');if(t)t._xpAll=async()=>{const r=await SB.rpc('ra_models_page',mgParams(0,100000));if(r.error)throw r.error;const f=x=>x==null?'':String(x);return{head:['Manufacturer','Model ID','EAN','Category','Subcategory','Description','Notes','Weight (kg)','Height (mm)','Width (mm)','Depth (mm)','Installation','Website','Manual'],rows:(r.data||[]).map(x=>{const m=x.data||{};return[x.mname,m.modelId,m.ean,m.category,m.subcategory,m.description,m.notes,m.weight,m.height,m.width,m.depth,m.install||'Freestanding',m.website,m.manualUrl].map(f)})}}}
+async function mgOpen(id){const r=await SB.from('docs').select('data').eq('coll','models').eq('id',id).maybeSingle();if(r.error||!r.data){toast('That model could not be opened');return}
+  const refs=[];JSON.stringify(r.data.data).replace(/blob:([a-z0-9]+)/g,(m,x)=>refs.push(x));await Promise.all(refs.map(x=>SBDB.getBlob(x)));SBDB.refreshBlobs();
+  for(let i=0;i<40&&!D.models.some(x=>x.id===id);i++){applyRemote();if(D.models.some(x=>x.id===id))break;await new Promise(z=>setTimeout(z,200))}
+  if(D.models.some(x=>x.id===id))openForm('model',id);else toast('That model is still loading. Try again in a moment.')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mgp],[data-mgx]');if(!b||b.disabled)return;
+  if(b.dataset.mgx){MG.q=MG.mfr=MG.cat=MG.sub=MG.inst='';MG.page=1;MG.key='';render();return}
+  const pages=Math.max(1,Math.ceil((MG.total||0)/PSZ)),d=b.dataset.mgp;MG.page=d==='first'?1:d==='last'?pages:Math.min(pages,Math.max(1,MG.page+ +d));MG.key='';render();const m=$('#main');if(m&&m.scrollTo)m.scrollTo(0,0)});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.mgf)mgSet(t.dataset.mgf,t.value)});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='mgq'){clearTimeout(MG.timer);MG.timer=setTimeout(()=>mgSet('q',t.value),350)}});
+function lazyPics(){if(mgOn())mgPost();const mb=document.querySelectorAll('img[data-mb]');if(mb.length){const go=e=>{const id=e.dataset.mb;e.removeAttribute('data-mb');SBDB.getBlob(id).then(d=>{if(d&&e.isConnected)e.src=d}).catch(()=>{})};if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>es.forEach(n=>{if(n.isIntersecting){o.unobserve(n.target);go(n.target)}}),{rootMargin:'300px'});mb.forEach(e=>o.observe(e))}else mb.forEach(go)}
+  const im=document.querySelectorAll('img[data-lz]');if(!im.length)return;
   const fill=e=>{const m=D.models.find(x=>x.id===e.dataset.lz),p=m&&(m.pics||[])[0];if(p&&p.data)e.src=p.data;e.removeAttribute('data-lz')};
   if(!('IntersectionObserver' in window)){im.forEach(fill);return}
   if(LZO)LZO.disconnect();LZO=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){LZO.unobserve(en.target);fill(en.target)}}),{rootMargin:'400px'});im.forEach(e=>LZO.observe(e))}
-function gridFilters(){if(V.view!=='appliances'||!['manufacturers','models'].includes(V.stab))return;const w=document.querySelector('#main .wrap'),t=w&&w.querySelector('table');if(!t||document.getElementById('gflt'))return;
+function gridFilters(){if(V.view!=='appliances'||!['manufacturers','models'].includes(V.stab))return;if(V.stab==='models'&&mgOn())return;const w=document.querySelector('#main .wrap'),t=w&&w.querySelector('table');if(!t||document.getElementById('gflt'))return;
   const key=V.stab,spec=key==='manufacturers'?[['Parent Country','Parent country'],['Segment','Segment']]:[['Manufacturer','Manufacturer'],['Category','Category'],['Subcategory','Subcategory'],['Installation','Installation']];
   const ths=[...t.querySelectorAll('thead tr:first-child th')].map(h=>h.textContent.replace(/[▲▼]/g,'').trim()),rows=[...t.tBodies[0].rows],cell=(r,h)=>{const i=ths.indexOf(h);return i<0?'':(r.cells[i].textContent||'').trim()};
   V.gf=V.gf||{};const st=V.gf[key]=V.gf[key]||{q:'',s:{}};
@@ -1852,7 +1889,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='bwadd'){const r=$('#bwrows');r.insertAdjacentHTML('beforeend',bwRow({}));const i=r.lastElementChild.querySelector('input');if(i)i.focus();return}
   {const bd=e.target.closest&&e.target.closest('[data-bwdel]');if(bd){const row=bd.closest('[data-bwrow]');ask('Remove this booking window? It will be removed when you save the organisation.','Remove','Cancel').then(y=>{if(y)row.remove()});return}}
   {const vb=e.target.closest&&e.target.closest('[data-vt]');if(vb){const k=vtKey();VT[k]=vb.dataset.vt;if(vb.dataset.vt==='cards'&&V.view!=='setup'&&V.view!=='appliances'){V.cf={};V.ocf={};V.ucf={}}try{localStorage.setItem('ra_viewtype',JSON.stringify(VT))}catch(x){}render();return}}
-  const ed=e.target.closest('[data-edit]');if(ed)openForm(ed.dataset.edit,ed.dataset.id);
+  const ed=e.target.closest('[data-edit]');if(ed){if(ed.dataset.edit==='model'&&mgOn()&&!D.models.some(x=>x.id===ed.dataset.id)){mgOpen(ed.dataset.id);return}openForm(ed.dataset.edit,ed.dataset.id)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#jpf')&&e.target.tagName!=='BUTTON'){e.preventDefault();addPartLine()}});
 document.addEventListener('change',e=>{
@@ -1951,6 +1988,8 @@ function sbAdapter(sb){
   const csnap=c=>({metadata:{fromCache:false},docs:[...(cache.get(c)||new Map())].map(([id,d])=>({id,data:()=>d}))});
   const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
   return{
+    getBlob:async id=>{if(bmap.has(id))return bmap.get(id);const{data,error}=await sb.storage.from(BK).download(id);if(error||!data)return null;const du=await toDU(data);bmap.set(id,du);return du},
+    refreshBlobs:()=>{publishBlobs();emit('blobs')},
     putBlob:async(id,du)=>{await bup(id,du);bmap.set(id,du);if(cache.has('blobs')){cache.get('blobs').set(id+'~0',{b:id,i:0,n:1,d:du});emit('blobs')}},
     collection:c=>({
       onSnapshot:(ok,bad)=>listen(c,()=>ok(csnap(c)),bad),

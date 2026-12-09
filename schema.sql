@@ -660,3 +660,25 @@ alter table public.ra_sessions enable row level security;
 drop policy if exists ra_sessions_sel on public.ra_sessions; create policy ra_sessions_sel on public.ra_sessions for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists ra_sessions_ins on public.ra_sessions; create policy ra_sessions_ins on public.ra_sessions for insert to authenticated with check (user_id = (select auth.uid()));
 drop policy if exists ra_sessions_upd on public.ra_sessions; create policy ra_sessions_upd on public.ra_sessions for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Models grid: one page of models (with the total that match) so the screen does not wait for the whole list.
+create or replace function public.ra_models_page(p_q text default '', p_mfr text default '', p_cat text default '', p_sub text default '', p_inst text default '', p_off int default 0, p_lim int default 50)
+returns table(total bigint, id text, mname text, data jsonb)
+language sql stable security invoker set search_path = public as $$
+  with w as (select lower(x) as x from unnest(regexp_split_to_array(trim(coalesce(p_q,'')), '\s+')) x where x <> ''),
+  f as (
+    select d.id, d.data, coalesce(m.data->>'name','') as mname,
+      lower(concat_ws(' ', d.data->>'modelId', d.data->>'ean', d.data->>'description', d.data->>'category', d.data->>'subcategory', m.data->>'name')) as hay
+    from docs d left join docs m on m.coll = 'manufacturers' and m.id = d.data->>'manufacturer'
+    where d.coll = 'models'
+      and (coalesce(p_mfr,'') = '' or d.data->>'manufacturer' = p_mfr)
+      and (coalesce(p_cat,'') = '' or lower(d.data->>'category') = lower(p_cat))
+      and (coalesce(p_sub,'') = '' or lower(d.data->>'subcategory') = lower(p_sub))
+      and (coalesce(p_inst,'') = '' or coalesce(nullif(d.data->>'install',''),'Freestanding') = p_inst)
+  )
+  select count(*) over (), f.id, f.mname, f.data from f
+  where not exists (select 1 from w where position(w.x in f.hay) = 0)
+  order by lower(f.mname), lower(f.data->>'modelId'), f.id
+  offset greatest(coalesce(p_off,0),0) limit least(greatest(coalesce(p_lim,50),1),100000)
+$$;
+grant execute on function public.ra_models_page(text,text,text,text,text,int,int) to authenticated;
