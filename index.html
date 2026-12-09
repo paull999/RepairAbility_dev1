@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 501</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 502</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -248,7 +248,7 @@ const today=day(0);
 let D=null,V={view:'jobs',q:'',agent:'',status:null,cust:null,sv:null,msOpen:'',sort:'number',dir:1};
 let ME=null,LAST=Date.now(),AMSG='',UORG='',UPT='';
 let VT={};try{VT=JSON.parse(localStorage.getItem('ra_viewtype')||'{}')||{}}catch(e){VT={}}
-const vtKey=()=>V.view==='setup'?'setup:'+V.stab:V.view,vtGet=()=>'table';
+const vtKey=()=>V.view==='setup'||V.view==='appliances'?V.view+':'+V.stab:V.view,vtGet=()=>'table';
 /* ---- paging for every list ---- */
 let PSZ=50;try{const v=+localStorage.getItem('ra_pagesize');if([25,50,100,250].includes(v))PSZ=v}catch(e){}
 const PG={},PGS={};
@@ -453,7 +453,7 @@ function pageLists(){
   main.querySelectorAll('.pager[data-dom]').forEach(x=>x.remove());
   [...main.querySelectorAll('table')].forEach((t,idx)=>{
     if(V.view==='jobs')return;const tb=t.tBodies[0];if(!tb)return;const rows=[...tb.rows];if(rows.length<=PSIZES[0])return;
-    const key=V.view+(V.view==='setup'?':'+V.stab:'')+'#'+idx,pg=pgPage(key,rows,rows[0].dataset.id||rows[0].textContent.slice(0,30));
+    const key=V.view+(V.view==='setup'||V.view==='appliances'?':'+V.stab:'')+'#'+idx,pg=pgPage(key,rows,rows[0].dataset.id||rows[0].textContent.slice(0,30));
     t._xp=xpRead(t,rows);const keep=new Set(pg.rows);rows.forEach(r=>{if(!keep.has(r))r.remove()});
     const host=t.closest('.wrap')||t;host.insertAdjacentHTML('afterend',pg.html.replace('<div class="pager"','<div class="pager" data-dom="1"'))})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pgk]');if(!b||b.disabled)return;
@@ -820,10 +820,10 @@ setInterval(()=>{try{chatLive()}catch(x){}},1500);
 function render(){
   gate();if(!ME){LOGW=null;return}if(LOGW!==ME.id){LOGW=ME.id;setTimeout(insWarn,700)}
   if(!ADM()&&V.view!=='jobs'&&V.view!=='dashboard'&&V.view!=='chat')V.view='jobs';
-  const nav=[['dashboard','Dashboard',''],['jobs','Jobs',myJobs().filter(j=>!CLOSED.includes(j.status)).length],['orgs','Organisations',D.orgs.length],['users','Users',D.users.length],['setup','System Setup',''],['chat','Chat',cBadge()||'']];
+  const nav=[['dashboard','Dashboard',''],['jobs','Jobs',myJobs().filter(j=>!CLOSED.includes(j.status)).length],['orgs','Organisations',D.orgs.length],['users','Users',D.users.length],['appliances','Appliances',''],['setup','System Setup',''],['chat','Chat',cBadge()||'']];
   $('#nav').innerHTML=MOB()?'':nav.filter(n=>ADM()||n[0]==='jobs'||n[0]==='dashboard'||n[0]==='chat').map(n=>`<button class="${V.view===n[0]||(n[0]==='setup'&&V.view==='parts')||false?'on':''}" data-v="${n[0]}">${n[1]}<b>${n[2]}</b></button>`).join('');
   $('#main').classList.toggle('nofilt',!!HF2[V.view]);
-  $('#main').innerHTML=MOB()?(V.view==='chat'?chatView():mobVisits()):V.view==='chat'?chatView():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='parts'?partsView():jobsView();
+  $('#main').innerHTML=MOB()?(V.view==='chat'?chatView():mobVisits()):V.view==='chat'?chatView():V.view==='dashboard'?dashboardView():V.view==='jobs'?jobsView():V.view==='users'?userView():V.view==='orgs'?orgView():V.view==='setup'?setupView():V.view==='appliances'?appliancesView():V.view==='parts'?partsView():jobsView();
   $('#who').innerHTML=`Signed in as<br><strong>${esc(ME.name)}</strong> · ${esc(ME.role)}<br><button class="btn ghost" id="cpw" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Change password</button> <button class="btn ghost" id="out" style="margin-top:8px;padding:4px 10px;color:inherit;border-color:rgba(255,255,255,.25)">Sign out</button>`;
   custTag();  enhanceTables();gridFilters();clampRows();pageLists();applyViewType();if(V.view==='chat'){CSIG='';cAfter()}if(V.view==='dashboard'&&(V.dtab==='heat'||(V.dtab==='coverage'&&ADM()))&&!MOB())try{initCovMap()}catch(e){console.error(e)}
 }
@@ -1191,7 +1191,7 @@ function applyViewType(){const main=$('#main');if(!main)return;const cards=vtGet
       c.innerHTML=html;box.appendChild(c)});
     w.style.display='none';w.after(box)})}
 function clampRows(){document.querySelectorAll('#main table.sheet tbody tr[data-id] td').forEach(td=>{if(td.querySelector('button,input,select,textarea,img')||td.firstElementChild&&td.firstElementChild.classList.contains('clamp3'))return;const txt=td.textContent.trim();if(!txt)return;const d=document.createElement('div');d.className='clamp3';d.innerHTML=td.innerHTML;td.innerHTML='';td.appendChild(d);if(txt.length>40)td.title=txt})}
-function gridFilters(){if(V.view!=='setup'||!['manufacturers','models'].includes(V.stab))return;const w=document.querySelector('#main .wrap'),t=w&&w.querySelector('table');if(!t||document.getElementById('gflt'))return;
+function gridFilters(){if(V.view!=='appliances'||!['manufacturers','models'].includes(V.stab))return;const w=document.querySelector('#main .wrap'),t=w&&w.querySelector('table');if(!t||document.getElementById('gflt'))return;
   const key=V.stab,spec=key==='manufacturers'?[['Parent Country','Parent country'],['Segment','Segment']]:[['Manufacturer','Manufacturer'],['Category','Category'],['Subcategory','Subcategory'],['Installation','Installation']];
   const ths=[...t.querySelectorAll('thead tr:first-child th')].map(h=>h.textContent.replace(/[▲▼]/g,'').trim()),rows=[...t.tBodies[0].rows],cell=(r,h)=>{const i=ths.indexOf(h);return i<0?'':(r.cells[i].textContent||'').trim()};
   V.gf=V.gf||{};const st=V.gf[key]=V.gf[key]||{q:'',s:{}};
@@ -1350,8 +1350,8 @@ function partsView(){
   return`<header class="top"><button class="btn ghost" data-v="setup">← Setup</button><h1>Parts</h1><button class="btn" data-new="part">Add part</button></header>
   ${D.parts.length?`<div class="wrap"><table style="min-width:820px"><thead><tr><th style="width:64px">Photo</th><th>MPN</th><th>Manufacturer</th><th>Generic code</th><th>Description</th><th>Standard cost</th><th>Price</th></tr></thead><tbody>${D.parts.map(p=>`<tr data-edit="part" data-id="${p.id}"><td>${p.photo?`<img src="${esc(p.photo)}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;display:block">`:'<span style="color:var(--mute)">—</span>'}</td><td><strong>${esc(p.mpn)}</strong></td><td>${esc(p.manufacturer||'')}</td><td>${esc(p.code)}</td><td>${esc(p.description)}</td><td>${m(p.cost)}</td><td>${m(p.price)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No parts yet. Add a part with its MPN, cost and price.</p>'}`;
 }
-const APPG=['manufacturers','models'];let LASTAPP='manufacturers';
-const STABS=[['skills','Skills'],['jobtypes','Job types'],['manufacturers','Manufacturers'],['models','Models'],['phototypes','Photo types'],['eventtypes','Event types'],['covsupp','Coverage supplements'],['formats','Message formats'],['bwindows','Booking windows'],['parts','Parts']];
+
+const STABS=[['skills','Skills'],['jobtypes','Job types'],['phototypes','Photo types'],['eventtypes','Event types'],['covsupp','Coverage supplements'],['formats','Message formats'],['bwindows','Booking windows'],['parts','Parts']];
 function partsSection(){
   const m=n=>n==null?'—':'£'+Number(n).toFixed(2);
   return`<header class="top" style="margin-top:18px"><h2 style="margin:0 auto 0 0;font-size:18px">Parts</h2><button class="btn" data-new="part">Add part</button></header>
@@ -1359,10 +1359,16 @@ function partsSection(){
 }
 function setupView(){
   if(!STABS.some(t=>t[0]===V.stab))V.stab='skills';
-  if(V.stab!=='models')V.mupd=false;
-  const body={skills:skillView,jobtypes:jtView,manufacturers:manufacturerView,models:()=>V.mupd?modelUpdView():modelView(),phototypes:photoTypeView,eventtypes:eventTypeView,covsupp:covSuppView,formats:formatView,bwindows:bwView,parts:partsSection}[V.stab]();
+  const body={skills:skillView,jobtypes:jtView,phototypes:photoTypeView,eventtypes:eventTypeView,covsupp:covSuppView,formats:formatView,bwindows:bwView,parts:partsSection}[V.stab]();
   const miss=ADM()?D.orgs.filter(o=>!D.users.some(u=>u.org===o.id)).length:0,wn=miss?`<div class="warnbox" role="alert">${miss===1?'Warning: an organisation in the system is missing an assigned user':'Warning: '+miss+' organisations in the system are missing an assigned user'}</div>`:'';
-  return`<header class="top"><h1>Setup</h1></header>${wn}<div class="tabs" role="tablist" style="margin-bottom:6px">${STABS.filter(t=>!APPG.includes(t[0])||t[0]===APPG[0]).map(t=>{const ap=t[0]===APPG[0],sel=ap?APPG.includes(V.stab):V.stab===t[0];return`<button type="button" role="tab" data-stab="${ap?'appliances':t[0]}" aria-selected="${sel}">${ap?'Appliances':t[1]}${t[0]==='parts'?' ('+D.parts.length+')':''}</button>`}).join('')}</div>${APPG.includes(V.stab)?`<div class="tabs" role="tablist" style="margin:0 0 6px 16px;font-size:13px">${STABS.filter(t=>APPG.includes(t[0])).map(t=>`<button type="button" role="tab" data-stab="${t[0]}" aria-selected="${V.stab===t[0]}">${t[1]}</button>`).join('')}</div>`:''}`+body.replaceAll('margin-top:28px','margin-top:18px');
+  return`<header class="top"><h1>Setup</h1></header>${wn}<div class="tabs" role="tablist" style="margin-bottom:6px">${STABS.map(t=>`<button type="button" role="tab" data-stab="${t[0]}" aria-selected="${V.stab===t[0]}">${t[1]}${t[0]==='parts'?' ('+D.parts.length+')':''}</button>`).join('')}</div>`+body.replaceAll('margin-top:28px','margin-top:18px');
+}
+const ATABS=[['manufacturers','Manufacturers'],['models','Models']];
+function appliancesView(){
+  if(!ATABS.some(t=>t[0]===V.stab))V.stab='manufacturers';
+  if(V.stab!=='models')V.mupd=false;
+  const body=V.stab==='models'?(V.mupd?modelUpdView():modelView()):manufacturerView();
+  return`<header class="top"><h1>Appliances</h1></header><div class="tabs" role="tablist" style="margin-bottom:6px">${ATABS.map(t=>`<button type="button" role="tab" data-stab="${t[0]}" aria-selected="${V.stab===t[0]}">${t[1]}</button>`).join('')}</div>`+body.replaceAll('margin-top:28px','margin-top:18px');
 }
 function formatView(){
   return`<header class="top" style="margin-top:28px"><h2 style="margin:0 auto 0 0;font-size:18px">Message formats</h2><button class="btn" data-new="format">Add message format</button></header>
@@ -1751,7 +1757,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='out'){signOut();return}
   if(e.target.id==='ucfg'){openCols();return}
   const gs=e.target.closest('th[data-gs]');if(gs&&gs.closest('#main')&&!e.target.closest('.rzh')){const t=gs.closest('table'),k=tblKey(t),c=+gs.dataset.gs;V.tsort=V.tsort||{};const o=V.tsort[k];V.tsort[k]={c,d:o&&o.c===c?-o.d:1};render();return}
-  {const dtb=e.target.closest('[data-dtab]');if(dtb){V.dtab=dtb.dataset.dtab;render();return}}const st=e.target.closest('[data-stab]');if(st){let v=st.dataset.stab;if(v==='appliances')v=LASTAPP;if(APPG.includes(v))LASTAPP=v;V.stab=v;render();return}
+  {const dtb=e.target.closest('[data-dtab]');if(dtb){V.dtab=dtb.dataset.dtab;render();return}}const st=e.target.closest('[data-stab]');if(st){let v=st.dataset.stab;V.stab=v;render();return}
   const tb=e.target.closest('[data-tab-btn]');if(tb){showTab(tb.dataset.tabBtn);return}
   if(e.target.id==='jpadd'){addPartLine();return}
   const sg=e.target.closest('[data-jpsrc]');if(sg&&!sg.disabled){const m=sg.dataset.jpsrc==='manual';$('#jpm').checked=m;$('#jpsb').hidden=m;$('#jpmb').hidden=!m;document.querySelectorAll('[data-jpsrc]').forEach(b=>b.classList.toggle('on',(b.dataset.jpsrc==='manual')===m));return}
@@ -1794,7 +1800,7 @@ document.addEventListener('click',e=>{
   {const ad=e.target.closest&&e.target.closest('[data-agdel]');if(ad){const row=ad.closest('[data-agrow]');ask('Remove this agreed price? It will be removed when you save the organisation.','Remove','Cancel').then(y=>{if(y)row.remove()});return}}
   if(e.target.id==='bwadd'){const r=$('#bwrows');r.insertAdjacentHTML('beforeend',bwRow({}));const i=r.lastElementChild.querySelector('input');if(i)i.focus();return}
   {const bd=e.target.closest&&e.target.closest('[data-bwdel]');if(bd){const row=bd.closest('[data-bwrow]');ask('Remove this booking window? It will be removed when you save the organisation.','Remove','Cancel').then(y=>{if(y)row.remove()});return}}
-  {const vb=e.target.closest&&e.target.closest('[data-vt]');if(vb){const k=vtKey();VT[k]=vb.dataset.vt;if(vb.dataset.vt==='cards'&&V.view!=='setup'){V.cf={};V.ocf={};V.ucf={}}try{localStorage.setItem('ra_viewtype',JSON.stringify(VT))}catch(x){}render();return}}
+  {const vb=e.target.closest&&e.target.closest('[data-vt]');if(vb){const k=vtKey();VT[k]=vb.dataset.vt;if(vb.dataset.vt==='cards'&&V.view!=='setup'&&V.view!=='appliances'){V.cf={};V.ocf={};V.ucf={}}try{localStorage.setItem('ra_viewtype',JSON.stringify(VT))}catch(x){}render();return}}
   const ed=e.target.closest('[data-edit]');if(ed)openForm(ed.dataset.edit,ed.dataset.id);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#jpf')&&e.target.tagName!=='BUTTON'){e.preventDefault();addPartLine()}});
