@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 528</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 529</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -394,8 +394,8 @@ function modelUpdView(){const ms=[...D.manufacturers].sort((a,b)=>String(a.name)
   <div style="max-width:560px;display:flex;flex-direction:column;gap:14px">
   <p style="margin:0;color:var(--mute);font-size:13px">Choose a manufacturer, then import its current range into the models list (adding new models, updating existing ones and attaching pictures) or export the range to a CSV file.</p>
   <label>Manufacturer<select class="in" id="mum" aria-label="Manufacturer"><option value="">Choose a manufacturer</option>${ms.map(m=>`<option value="${esc(m.id)}"${V.mum===m.id?' selected':''}${muOk(m)?' style="background:#d9f2d9;color:#0b3d0b;font-weight:600"':' style="color:#9aa0a6"'}>${esc(m.name)}</option>`).join('')}</select></label>
-  <label style="display:flex;align-items:center;gap:8px;font-size:14px"><input type="checkbox" id="muf10"${V.muf10?' checked':''}> First 10 only</label>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" data-mu="export" id="muexp"${muDirect(D.manufacturers.find(x=>x.id===V.mum))?' hidden':''}${muNoExp(D.manufacturers.find(x=>x.id===V.mum))?' disabled title="No export file is needed for this manufacturer. Use Import."':''}>Export</button><button class="btn ghost" data-mu="aegjs" id="muaeg"${isAeg(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'} title="Copy the script that reads the AEG range from www.aeg.co.uk">Copy AEG script</button><button class="btn" data-mu="import">Import</button></div>
+  <label style="flex-direction:row;align-items:center;align-self:flex-start;gap:8px;font-size:14px"><input type="checkbox" id="muf10" style="margin:0"${V.muf10?' checked':''}> First 10 only</label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="btn ghost" data-mu="export" id="muexp"${muDirect(D.manufacturers.find(x=>x.id===V.mum))?' hidden':''}${muNoExp(D.manufacturers.find(x=>x.id===V.mum))?' disabled title="No export file is needed for this manufacturer. Use Import."':''}>Export</button><button class="btn ghost" data-mu="aegjs" id="muaeg"${isAeg(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'} title="Copy the script that reads the AEG range from www.aeg.co.uk">Copy AEG script</button><button class="btn" data-mu="import">Import</button></div>
   <p id="mumsg" role="status" style="margin:0;font-size:14px"></p></div>`}
 async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)msg.textContent=t},f10=!!($('#muf10')&&$('#muf10').checked);
   if(kind==='aegjs'){try{await navigator.clipboard.writeText(AEG_JS);say('Script copied. Open www.aeg.co.uk in Chrome, press F12, choose Console, paste and press Enter. It is deliberately slow so it does not load the AEG site, and can take well over an hour. It saves its progress, stops by itself if the site struggles, and carries on from where it stopped when you run it again. When it finishes it saves an AEG models file. Then come back here and click Import.')}catch(e){say('The script could not be copied. Allow clipboard access and try again.')}return}
