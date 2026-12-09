@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 513</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 514</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1113,6 +1113,7 @@ function applBlock(rec){const m0=D.manufacturers.find(x=>x.id===rec.applMfr),d0=
   const mt=m0?m0.name:(rec.applMfrText||''),dt=d0?d0.modelId:(rec.applModelText||'');
   const lb='display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)',row='display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end';
   return`<div id="appl" data-k="appl" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+  <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="applFind">Find appliance</button><span style="color:var(--mute);font-size:13px">Search the models list and pick one, or type the manufacturer and model ID in below.</span></div>
   <div style="${row}"><label style="${lb}">Manufacturer *<input class="in" type="text" name="applMfrText" id="applMfrText" value="${esc(mt)}" list="applMfrList" required autocomplete="off" placeholder="Type it in, or use Look up"></label><button type="button" class="btn ghost" id="applLkM" title="Search the models list">Look up</button></div>
   <div style="${row}"><label style="${lb}">Model ID *<input class="in" type="text" name="applModelText" id="applModelText" value="${esc(dt)}" list="applModList" required autocomplete="off" placeholder="Type it in, or use Look up"></label><button type="button" class="btn ghost" id="applLkD" title="Search the models list">Look up</button></div>
   <label style="${lb}">Serial number *<input class="in" type="text" name="serial" id="applSerial" value="${esc(rec.serial||'')}" required autocomplete="off"></label>
@@ -1134,20 +1135,22 @@ function applLookup(){let dg=document.getElementById('apld');if(!dg){dg=document
   const m0=applMfrOf((document.getElementById('applMfrText')||{}).value),cats=[...new Set(D.models.map(x=>x.category).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'})),
     mfs=[...D.manufacturers].filter(x=>D.models.some(y=>y.manufacturer===x.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));
   dg.innerHTML=`<div style="padding:22px;display:grid;gap:12px"><h2 style="margin:0">Find a model</h2>
-  <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px"><input class="in" type="search" id="aplq" placeholder="Search model ID, EAN, description…" autocomplete="off" aria-label="Search models"><select class="in" id="aplm" aria-label="Manufacturer"><option value="">All manufacturers</option>${mfs.map(x=>`<option value="${esc(x.id)}"${m0&&m0.id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select class="in" id="aplc" aria-label="Category"><option value="">All categories</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+  <input class="in" type="search" id="aplq" placeholder="Search model ID, EAN, description…" autocomplete="off" aria-label="Search models">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><select class="in" id="aplm" aria-label="Manufacturer"><option value="">All manufacturers</option>${mfs.map(x=>`<option value="${esc(x.id)}"${m0&&m0.id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><select class="in" id="aplc" aria-label="Category"><option value="">All categories</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><select class="in" id="apls" aria-label="Sub-category"><option value="">All sub-categories</option></select></div>
   <div id="aplr" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px"></div><p id="aplcnt" style="margin:0;color:var(--mute);font-size:13px"></p>
   <div style="text-align:right"><button type="button" class="btn ghost" id="aplx">Cancel</button></div></div>`;
-  const run=()=>{const q=dg.querySelector('#aplq').value.trim().toLowerCase().split(/\s+/).filter(Boolean),mi=dg.querySelector('#aplm').value,ct=dg.querySelector('#aplc').value;
-    const l=D.models.filter(x=>(!mi||x.manufacturer===mi)&&(!ct||x.category===ct)&&q.every(w=>[x.modelId,x.ean,x.description,x.category,x.subcategory,mfName(x.manufacturer)].join(' ').toLowerCase().includes(w)))
+  const subs=()=>{const ct=dg.querySelector('#aplc').value,se=dg.querySelector('#apls'),cur=se.value,l=[...new Set(D.models.filter(x=>!ct||x.category===ct).map(x=>x.subcategory).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'}));se.innerHTML='<option value="">All sub-categories</option>'+l.map(c=>`<option>${esc(c)}</option>`).join('');if(l.includes(cur))se.value=cur};
+  const run=()=>{const q=dg.querySelector('#aplq').value.trim().toLowerCase().split(/\s+/).filter(Boolean),mi=dg.querySelector('#aplm').value,ct=dg.querySelector('#aplc').value,sb=dg.querySelector('#apls').value;
+    const l=D.models.filter(x=>(!mi||x.manufacturer===mi)&&(!ct||x.category===ct)&&(!sb||x.subcategory===sb)&&q.every(w=>[x.modelId,x.ean,x.description,x.category,x.subcategory,mfName(x.manufacturer)].join(' ').toLowerCase().includes(w)))
       .sort((a,b)=>mfName(a.manufacturer).localeCompare(mfName(b.manufacturer),undefined,{sensitivity:'base'})||String(a.modelId).localeCompare(String(b.modelId),undefined,{numeric:true,sensitivity:'base'}));
     const sh=l.slice(0,100);dg.querySelector('#aplr').innerHTML=sh.length?`<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;position:sticky;top:0;background:var(--panel)"><th style="padding:6px 8px;width:56px"></th><th style="padding:6px 8px">Manufacturer</th><th style="padding:6px 8px">Model ID</th><th style="padding:6px 8px">Category</th><th style="padding:6px 8px">Description</th></tr></thead><tbody>${sh.map(x=>`<tr data-apl="${esc(x.id)}" tabindex="0" style="cursor:pointer;border-top:1px solid var(--line)"><td style="padding:4px 8px">${applThumb(x,44)}</td><td style="padding:6px 8px">${esc(mfName(x.manufacturer))}</td><td style="padding:6px 8px;font-weight:600">${esc(x.modelId)}</td><td style="padding:6px 8px">${esc(x.category||'')}</td><td style="padding:6px 8px">${esc(String(x.description||'').slice(0,90))}</td></tr>`).join('')}</tbody></table>`:'<p style="padding:14px;margin:0;color:var(--mute)">No models match. Close this and type the manufacturer and model ID in instead.</p>';
     dg.querySelector('#aplcnt').textContent=l.length.toLocaleString()+' model'+(l.length===1?'':'s')+(l.length>100?' match. Showing the first 100, so type more to narrow the list.':' match. Click one to select it.')};
   const pick=id=>{const x=D.models.find(y=>y.id===id);if(!x)return;const a=document.getElementById('applMfrText'),b=document.getElementById('applModelText');if(a)a.value=mfName(x.manufacturer);if(b)b.value=x.modelId;dg.close();applSync();if(b)b.dispatchEvent(new Event('input',{bubbles:true}))};
-  dg.oninput=e=>{if(e.target.id==='aplq')run()};dg.onchange=e=>{if(e.target.id==='aplm'||e.target.id==='aplc')run()};
+  dg.oninput=e=>{if(e.target.id==='aplq')run()};dg.onchange=e=>{if(e.target.id==='aplc')subs();if(['aplm','aplc','apls'].includes(e.target.id))run()};
   dg.onclick=e=>{if(e.target.id==='aplx'){dg.close();return}const r=e.target.closest('[data-apl]');if(r)pick(r.dataset.apl)};
   dg.onkeydown=e=>{if(e.key==='Enter'){const r=e.target.closest&&e.target.closest('[data-apl]');if(r){e.preventDefault();pick(r.dataset.apl)}}};
-  run();dg.showModal();dg.querySelector('#aplq').focus()}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#applLkM,#applLkD');if(t)applLookup()});
+  subs();run();dg.showModal();dg.querySelector('#aplq').focus()}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#applFind,#applLkM,#applLkD');if(t)applLookup()});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#appl'))applSync()});
 function applMissing(r){return!((r.applMfr||r.applMfrText)&&(r.applModel||r.applModelText)&&r.serial)}
 function applNames(j){const m=D.manufacturers.find(x=>x.id===j.applMfr),d=D.models.find(x=>x.id===j.applModel);return{mfr:m?m.name:(j.applMfrText||''),model:d?d.modelId:(j.applModelText||'')}}
