@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 543</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 544</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -348,13 +348,13 @@ function impSet(el,v,label){v=String(v).trim();if(v==='')return'';const fire=()=
 /* Model import: "Picture links" holds Hisense product page links (or Hisense image links). The pictures are fetched by the fetch-model-images function, resized like uploaded pictures and attached to the model form, so they are stored in the photos bucket on save. A model that already has pictures is left as it is. */
 async function impPics(txt){const urls=[...new Set(String(txt).split(/[\s|]+/).filter(u=>/^https:\/\//i.test(u)||/^data:image\/(jpeg|png|webp);base64,/i.test(u)))];if(!urls.length)return'';
   if(urls.some(u=>/^https/i.test(u))&&!(typeof SB!=='undefined'&&SB))return'Picture links need the online (Supabase) version of the app';
-  const box=$('#mpics');if(!box)return'';if(box.querySelector('[data-pic]'))return'';let n=0;
+  const box=$('#mpics');if(!box)return'';if(box.querySelector('[data-pic]'))return'';let n=0,badp='';
   for(const u of urls){if(n>=10)break;
     if(/^data:/i.test(u)){try{const bl=await(await fetch(u)).blob();const du=await new Promise(res=>resizeImg(new File([bl],'picture',{type:bl.type}),res));if(du){box.insertAdjacentHTML('beforeend',mpicHtml({id:uid(),data:du}));n++}}catch(_){}continue}
-    let r;try{r=await SB.functions.invoke('fetch-model-images',{body:{url:u,max:Math.max(1,10-n)}})}catch(e){return'Pictures could not be fetched: '+((e&&e.message)||'network error')}
-    if(r.error){let m=r.error.message||'The pictures could not be fetched';try{const x=await r.error.context.json();if(x&&x.error)m=x.error}catch(_){}return'Pictures could not be fetched: '+m}
+    let r;try{r=await SB.functions.invoke('fetch-model-images',{body:{url:u,max:Math.max(1,10-n)}})}catch(e){badp=badp||((e&&e.message)||'network error');continue}
+    if(r.error){let m=r.error.message||'The pictures could not be fetched';try{const x=await r.error.context.json();if(x&&x.error)m=x.error}catch(_){}badp=badp||m;continue}
     for(const im of(r.data&&r.data.images)||[]){if(n>=10)break;try{const bl=await(await fetch(im.data)).blob();const du=await new Promise(res=>resizeImg(new File([bl],'picture',{type:bl.type||im.type}),res));if(du){box.insertAdjacentHTML('beforeend',mpicHtml({id:uid(),data:du}));n++}}catch(_){}}}
-  if(n&&typeof mpRefresh==='function')mpRefresh();return''}
+  if(n&&typeof mpRefresh==='function')mpRefresh();return n?'':(badp?'Pictures could not be fetched: '+badp:'')}
 async function impRow(type,cols,vals){const t=F[type],before=(D[t.key]||[]).length;document.body.classList.add('importing');try{openForm(type);await impSleep(0);if(!$('#dlg').open)return'Could not open the add form';let f=$('#frm');
   let keep=[];const fill=()=>{for(const c of cols){if(keep.includes(c.name))continue;const el=$('#frm').elements[c.name];if(!el||el.length>1&&!el.tagName)continue;const e=impSet(el,vals[c.i],c.label);if(e)return e}return''};
   let e0=fill();if(e0){const cn=$('#cancel');cn?cn.click():$('#dlg').close();return e0}
