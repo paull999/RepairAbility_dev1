@@ -682,3 +682,50 @@ language sql stable security invoker set search_path = public as $$
   offset greatest(coalesce(p_off,0),0) limit least(greatest(coalesce(p_lim,50),1),100000)
 $$;
 grant execute on function public.ra_models_page(text,text,text,text,text,int,int) to authenticated;
+
+-- Lean model search for the appliance picker on jobs (no notes or pictures), so the app does not have to hold every model.
+create or replace function public.ra_models_lite(p_q text default '', p_mfr text default '', p_cat text default '', p_sub text default '', p_off int default 0, p_lim int default 100)
+returns table(total bigint, id text, manufacturer text, "modelId" text, ean text, description text, category text, subcategory text)
+language sql stable set search_path to 'public' as $$
+  with w as (select lower(x) as x from unnest(regexp_split_to_array(trim(coalesce(p_q,'')), '\s+')) x where x <> ''),
+  f as (
+    select d.id, d.data->>'manufacturer' as mf, d.data->>'modelId' as mid, d.data->>'ean' as ean, d.data->>'description' as dsc,
+      d.data->>'category' as cat, d.data->>'subcategory' as sub, coalesce(m.data->>'name','') as mname,
+      lower(concat_ws(' ', d.data->>'modelId', d.data->>'ean', d.data->>'description', d.data->>'category', d.data->>'subcategory', m.data->>'name')) as hay
+    from docs d left join docs m on m.coll = 'manufacturers' and m.id = d.data->>'manufacturer'
+    where d.coll = 'models'
+      and (coalesce(p_mfr,'') = '' or d.data->>'manufacturer' = p_mfr)
+      and (coalesce(p_cat,'') = '' or lower(d.data->>'category') = lower(p_cat))
+      and (coalesce(p_sub,'') = '' or lower(d.data->>'subcategory') = lower(p_sub))
+  )
+  select count(*) over (), f.id, f.mf, f.mid, f.ean, f.dsc, f.cat, f.sub from f
+  where not exists (select 1 from w where position(w.x in f.hay) = 0)
+  order by lower(f.mname), lower(f.mid), f.id
+  offset greatest(coalesce(p_off,0),0) limit least(greatest(coalesce(p_lim,100),1),100000)
+$$;
+
+-- How many models there are per manufacturer, category and sub-category (category screens, filters, delete checks).
+create or replace function public.ra_model_counts()
+returns table(manufacturer text, category text, subcategory text, n bigint)
+language sql stable set search_path to 'public' as $$
+  select d.data->>'manufacturer', coalesce(d.data->>'category',''), coalesce(d.data->>'subcategory',''), count(*)
+  from docs d where d.coll = 'models' group by 1, 2, 3
+$$;
+
+-- Renaming or moving a category / sub-category updates the models that use it (administrators only).
+create or replace function public.ra_models_recat(p_oc text, p_nc text, p_os text default null, p_ns text default null)
+returns int language plpgsql security definer set search_path to 'public' as $$
+declare n int;
+begin
+  if not public.ra_is_admin() then raise exception 'Not allowed'; end if;
+  if p_os is null then
+    update docs set data = jsonb_set(data, '{category}', to_jsonb(p_nc))
+      where coll = 'models' and lower(trim(coalesce(data->>'category',''))) = lower(trim(p_oc));
+  else
+    update docs set data = jsonb_set(jsonb_set(data, '{category}', to_jsonb(p_nc)), '{subcategory}', to_jsonb(p_ns))
+      where coll = 'models' and lower(trim(coalesce(data->>'category',''))) = lower(trim(p_oc))
+        and lower(trim(coalesce(data->>'subcategory',''))) = lower(trim(p_os));
+  end if;
+  get diagnostics n = row_count; return n;
+end $$;
+grant execute on function public.ra_models_lite(text,text,text,text,int,int), public.ra_model_counts(), public.ra_models_recat(text,text,text,text) to authenticated;
