@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 568</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 569</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -399,7 +399,9 @@ function modelUpdView(){const ms=[...D.manufacturers].sort((a,b)=>String(a.name)
   <label>Manufacturer<select class="in" id="mum" aria-label="Manufacturer"><option value="">Choose a manufacturer</option>${ms.map(m=>`<option value="${esc(m.id)}"${V.mum===m.id?' selected':''}${muOk(m)?' style="background:#d9f2d9;color:#0b3d0b;font-weight:600"':' style="color:#9aa0a6"'}>${esc(m.name)}${mfC(m)}</option>`).join('')}</select></label>
   <label style="flex-direction:row;align-items:center;align-self:flex-start;gap:8px;font-size:14px"><input type="checkbox" id="muf10" style="margin:0"${V.muf10?' checked':''}> First 10 only</label>
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="btn ghost" data-mu="export" id="muexp"${muDirect(D.manufacturers.find(x=>x.id===V.mum))?' hidden':''}${muNoExp(D.manufacturers.find(x=>x.id===V.mum))?' disabled title="No export file is needed for this manufacturer. Use Import."':''}>Export</button><button class="btn ghost" data-mu="aegjs" id="muaeg"${isAeg(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'} title="Copy the script that reads the AEG range from www.aeg.co.uk">Copy AEG script</button><button class="btn" data-mu="import">Import</button></div>
-  <p id="mumsg" role="status" style="margin:0;font-size:14px"></p></div>`}
+  <p id="muwarn" role="note" style="margin:0;font-size:13.5px;background:#fff4d6;color:#5c4400;border:1px solid #e6c766;border-radius:6px;padding:8px 10px"${muWarn(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'}>${esc(muWarn(D.manufacturers.find(x=>x.id===V.mum))||'')}</p><p id="mumsg" role="status" style="margin:0;font-size:14px"></p></div>`}
+/* a warning shown under the manufacturer list for sites that ask to be read slowly */
+const muWarn=m=>m&&String(m.name||'').trim().toLowerCase()==='vax'?'Warning: reading the Vax range can take a very long time. Vax asks automated readers to wait 30 seconds between requests, so each model takes about 30 seconds and a full import can run for hours. Leave this page open until it finishes.':'';
 async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)msg.textContent=t},f10=!!($('#muf10')&&$('#muf10').checked);
   if(kind==='aegjs'){try{await navigator.clipboard.writeText(AEG_JS);say('Script copied. Open www.aeg.co.uk in Chrome, press F12, choose Console, paste and press Enter. It is deliberately slow so it does not load the AEG site, and can take well over an hour. It saves its progress, stops by itself if the site struggles, and carries on from where it stopped when you run it again. When it finishes it saves an AEG models file. Then come back here and click Import.')}catch(e){say('The script could not be copied. Allow clipboard access and try again.')}return}
   const m=D.manufacturers.find(x=>x.id===(sel&&sel.value));if(!m){say('Choose a manufacturer first.');return}
@@ -433,7 +435,7 @@ async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)ms
   finally{bs.forEach(b=>b.disabled=false)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mupd],[data-mubk],[data-mu]');if(!b)return;e.preventDefault();
   if(b.dataset.mupd!==undefined){V.mupd=true;render()}else if(b.dataset.mubk!==undefined){V.mupd=false;render()}else muRun(b.dataset.mu)},true);
-document.addEventListener('change',e=>{if(e.target.id==='muf10')V.muf10=e.target.checked;if(e.target.id==='mum'){V.mum=e.target.value;{const bt=$('#muaeg');const sm=D.manufacturers.find(x=>x.id===V.mum),ag=isAeg(sm),ne=muNoExp(sm);if(bt)bt.hidden=!ag;const ex=$('#muexp');if(ex){ex.disabled=ne;ex.hidden=muDirect(sm);ex.title=ne?'No export file is needed for this manufacturer. Use Import.':''}}const m=$('#mumsg');if(m)m.textContent=''}});
+document.addEventListener('change',e=>{if(e.target.id==='muf10')V.muf10=e.target.checked;if(e.target.id==='mum'){V.mum=e.target.value;{const wn=$('#muwarn'),t=muWarn(D.manufacturers.find(x=>x.id===V.mum));if(wn){wn.textContent=t;wn.hidden=!t}}{const bt=$('#muaeg');const sm=D.manufacturers.find(x=>x.id===V.mum),ag=isAeg(sm),ne=muNoExp(sm);if(bt)bt.hidden=!ag;const ex=$('#muexp');if(ex){ex.disabled=ne;ex.hidden=muDirect(sm);ex.title=ne?'No export file is needed for this manufacturer. Use Import.':''}}const m=$('#mumsg');if(m)m.textContent=''}});
 function impLoad(file){if(!file||!IMPS)return;const rd=new FileReader();rd.onload=()=>impLoadText(rd.result,file.name);rd.readAsText(file)}
 function impLoadText(text,fname){const S=IMPS;if(!S)return;{const all=csvParse(text);if(all.length<2){toast('That file has no data rows');return}
   const head=all[0].map(h=>String(h).trim()),map=[],ignored=[];head.forEach((h,i)=>{const n=impNorm(h),c=S.cols.find(x=>impNorm(x.label)===n||impNorm(x.name)===n);if(c&&!map.some(m=>m.name===c.name))map.push({...c,i});else if(h)ignored.push(h)});
