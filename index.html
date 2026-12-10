@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 556</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 557</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -439,10 +439,10 @@ async function impRun(){const S=IMPS;if(!S||S.busy)return;S.busy=true;S.stage='r
   for(let i=0;i<S.rows.length;i++){const vals=S.rows[i];S.prog='Importing row '+(i+1).toLocaleString()+' of '+S.rows.length.toLocaleString()+'…';const pg=$('#impprog');if(pg)pg.textContent=S.prog;
     let err='';if(S.type==='syscov'){const g=n=>{const m=S.map.find(x=>x.name===n);return m?String(vals[m.i]||'').trim():''};const r={id:uid(),from:g('from').toUpperCase().replace(/\s+/g,''),to:g('to').toUpperCase().replace(/\s+/g,''),supp:g('supp')===''?0:Math.round(parseFloat(g('supp').replace(/[£,]/g,''))*100)/100};if(isNaN(r.supp))err='Invalid supplement';else{const e=pcErr(r);if(e)err=e[1];else{sysCovRec().pcRanges.push(r);save()}}}else{IMPPW='';err=await impRow(S.type,S.map,vals)}
     if(err)S.fail.push({n:i+2,msg:err,vals});else{if(IMPPW)S.nopic.push({n:i+2,msg:IMPPW});S.ok++;if(IMPU){S.upd=(S.upd||0)+1;IMPU=false}}}
-  S.busy=false;S.stage='done';render();impDraw()}
+  S.busy=false;S.stage='done';try{if(typeof MG!=='undefined')MG.key=''}catch(_){}render();impDraw()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-imp],[data-impx]');if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.imp){impOpen(b.dataset.imp);return}const a=b.dataset.impx,S=IMPS;
-  if(a==='close'){if(S&&S.busy)return;$('#impd').close();IMPS=null}
+  if(a==='close'){if(S&&S.busy)return;$('#impd').close();IMPS=null;try{if(typeof MG!=='undefined')MG.key=''}catch(_){}render()}
   else if(a==='pick'){$('#impf').click()}
   else if(a==='go')impRun();
   else if(a==='tpl'&&S){xpExport({head:S.cols.map(x=>x.label),rows:[]},'Import template - '+S.lab)}
