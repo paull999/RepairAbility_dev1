@@ -213,7 +213,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 529</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 530</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -584,7 +584,7 @@ async function bootCloud(){
   let dbx=window.SBDB||null;
   if(!dbx)return;db=dbx;
   const unsubs=[];
-  const ok=await new Promise(res=>{let done=false;const need=new Set([...COLS,'blobs','meta']);const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(false),12000);
+  const ok=await new Promise(res=>{let done=false;const need=new Set([...COLS,'blobs','meta']);const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(false),60000);
     const seen=n=>s=>{if(!s.metadata.fromCache){need.delete(n);if(!need.size)fin(true)}},bad=()=>fin(false);
     COLS.forEach(c=>unsubs.push(db.collection(c).onSnapshot(s=>{REM[c]=new Map(s.docs.map(d=>[d.id,d.data()]));APPLYQ=true;if(c==='models'&&typeof mgStale==='function')mgStale();seen(c)(s)},bad)));
     unsubs.push(db.collection('blobs').onSnapshot(s=>{const m=new Map();s.docs.forEach(d=>{const x=d.data();if(!x)return;const b=m.get(x.b)||{n:x.n,parts:[]};b.parts[x.i]=x.d;m.set(x.b,b)});BLOBS=m;m.forEach((v,k)=>{if(blobData(k)!=null)BHAVE.add(k)});APPLYQ=true;seen('blobs')(s)},bad));
