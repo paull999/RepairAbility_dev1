@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 546</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 547</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1133,8 +1133,9 @@ function applBlock(rec){const m0=D.manufacturers.find(x=>x.id===rec.applMfr),d0=
   if(rec.applModel&&!d0&&typeof SB!=='undefined'&&SB)mlGet(rec.applModel).then(x=>{const b=document.getElementById('applModelText');if(x&&b&&!b.value){b.value=x.modelId;applSync()}}).catch(()=>{});
   const lb='display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)',row='display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end';
   return`<div id="appl" data-k="appl" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
-    <div><label style="${lb}">Manufacturer *<input class="in" type="text" name="applMfrText" id="applMfrText" value="${esc(mt)}" list="applMfrList" required autocomplete="off" placeholder="Type it in, or use Look up on the model"></label></div>
-  <div style="${row}"><label style="${lb}">Model ID *<input class="in" type="text" name="applModelText" id="applModelText" value="${esc(dt)}" list="applModList" required autocomplete="off" placeholder="Type it in, or use Look up"></label><button type="button" class="btn ghost" id="applLkD" title="Search the models list. Choosing a model fills in the manufacturer and the model">Look up</button></div>
+    <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="applFind">Find appliance</button><span style="color:var(--mute);font-size:13px">Search the models list and pick one, or type the manufacturer and model ID in below.</span></div>
+  <div style="${row}"><label style="${lb}">Manufacturer *<input class="in" type="text" name="applMfrText" id="applMfrText" value="${esc(mt)}" list="applMfrList" required autocomplete="off" placeholder="Type it in, or use Look up"></label><button type="button" class="btn ghost" id="applLkM" title="Search the models list">Look up</button></div>
+  <div style="${row}"><label style="${lb}">Model ID *<input class="in" type="text" name="applModelText" id="applModelText" value="${esc(dt)}" list="applModList" required autocomplete="off" placeholder="Type it in, or use Look up"></label><button type="button" class="btn ghost" id="applLkD" title="Search the models list">Look up</button></div>
   <label style="${lb}">Serial number *<input class="in" type="text" name="serial" id="applSerial" value="${esc(rec.serial||'')}" required autocomplete="off"></label>
   <datalist id="applMfrList">${[...D.manufacturers].sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'})).map(m=>`<option value="${esc(m.name)}">${esc(m.name)}${mfC(m)}</option>`).join('')}</datalist><datalist id="applModList"></datalist>
   <div id="applInfo" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div></div>`}
