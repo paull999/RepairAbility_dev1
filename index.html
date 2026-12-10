@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 569</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 570</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -401,7 +401,7 @@ function modelUpdView(){const ms=[...D.manufacturers].sort((a,b)=>String(a.name)
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="btn ghost" data-mu="export" id="muexp"${muDirect(D.manufacturers.find(x=>x.id===V.mum))?' hidden':''}${muNoExp(D.manufacturers.find(x=>x.id===V.mum))?' disabled title="No export file is needed for this manufacturer. Use Import."':''}>Export</button><button class="btn ghost" data-mu="aegjs" id="muaeg"${isAeg(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'} title="Copy the script that reads the AEG range from www.aeg.co.uk">Copy AEG script</button><button class="btn" data-mu="import">Import</button></div>
   <p id="muwarn" role="note" style="margin:0;font-size:13.5px;background:#fff4d6;color:#5c4400;border:1px solid #e6c766;border-radius:6px;padding:8px 10px"${muWarn(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'}>${esc(muWarn(D.manufacturers.find(x=>x.id===V.mum))||'')}</p><p id="mumsg" role="status" style="margin:0;font-size:14px"></p></div>`}
 /* a warning shown under the manufacturer list for sites that ask to be read slowly */
-const muWarn=m=>m&&String(m.name||'').trim().toLowerCase()==='vax'?'Warning: reading the Vax range can take a very long time. Vax asks automated readers to wait 30 seconds between requests, so each model takes about 30 seconds and a full import can run for hours. Leave this page open until it finishes.':'';
+const muWarn=m=>m&&String(m.name||'').trim().toLowerCase()==='vax'?'Warning: reading the Vax range can take a very long time. Vax asks automated readers to wait 30 seconds between requests, so each model takes about 30 seconds and a full import can run for hours. Leave this page open until it finishes. Once the models have been read they are imported straight away: you will not be asked for permission to import them.':'';
 async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)msg.textContent=t},f10=!!($('#muf10')&&$('#muf10').checked);
   if(kind==='aegjs'){try{await navigator.clipboard.writeText(AEG_JS);say('Script copied. Open www.aeg.co.uk in Chrome, press F12, choose Console, paste and press Enter. It is deliberately slow so it does not load the AEG site, and can take well over an hour. It saves its progress, stops by itself if the site struggles, and carries on from where it stopped when you run it again. When it finishes it saves an AEG models file. Then come back here and click Import.')}catch(e){say('The script could not be copied. Allow clipboard access and try again.')}return}
   const m=D.manufacturers.find(x=>x.id===(sel&&sel.value));if(!m){say('Choose a manufacturer first.');return}
@@ -431,7 +431,9 @@ async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)ms
     if(!data.length){fail(m.name+' returned no models.');return}
     if(kind==='export'){xpExport({head:MU_HEAD,rows:data},m.name+' models');say(data.length.toLocaleString()+' '+m.name+' models exported.');return}
     if(!S0){await impOpen('model',true);if(!IMPS||!IMPS.cols)return}
-    impLoadText([MU_HEAD,...data].map(r=>r.map(csvCell).join(',')).join('\r\n'),m.name+' range');say('')}
+    impLoadText([MU_HEAD,...data].map(r=>r.map(csvCell).join(',')).join('\r\n'),m.name+' range');say('');
+    /* Vax: go straight on to importing the records once they have been read, without asking */
+    if(mkey==='vax'&&IMPS&&IMPS.stage==='preview'&&!(IMPS.missing&&IMPS.missing.length)&&!IMPS.busy)await impRun()}
   finally{bs.forEach(b=>b.disabled=false)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mupd],[data-mubk],[data-mu]');if(!b)return;e.preventDefault();
   if(b.dataset.mupd!==undefined){V.mupd=true;render()}else if(b.dataset.mubk!==undefined){V.mupd=false;render()}else muRun(b.dataset.mu)},true);
