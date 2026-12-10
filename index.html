@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 551</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 552</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1301,11 +1301,11 @@ function mgView(){mgEnsure();const nm=(a,b)=>String(a).localeCompare(String(b),u
     `<div class="wrap"><table data-win="1" id="mgt" style="min-width:1600px"><thead><tr><th style="width:64px">Picture</th><th>Manufacturer</th><th>Model ID</th><th>EAN</th><th>Category</th><th>Subcategory</th><th>Description</th><th>Notes</th><th>Weight (kg)</th><th>Height (mm)</th><th>Width (mm)</th><th>Depth (mm)</th><th>Installation</th><th>Website</th><th>Manual</th><th>Files</th></tr></thead><tbody>${MG.rows.map(mgRow).join('')}</tbody></table></div>${pager}`;
   return`<header class="top" data-noimp="1" style="margin-top:28px"><h2 style="margin:0 auto 0 0;font-size:18px">Appliance models</h2>${ADM()?'<button class="btn ghost" data-mupd title="Import or export a manufacturer’s models">Update</button>':''}<button class="btn" data-new="model"${D.manufacturers.length?'':' disabled title="Add a manufacturer first"'}>Add model</button></header>${D.manufacturers.length?'':'<p style="color:var(--mute);font-size:13px;margin:0 0 10px">Add at least one manufacturer on the Manufacturers tab before adding models.</p>'}${bar}${body}`}
 function mgPost(){const t=document.getElementById('mgt');if(t)t._xpAll=async()=>{const r=await SB.rpc('ra_models_page',mgParams(0,100000));if(r.error)throw r.error;const f=x=>x==null?'':String(x);return{head:['Manufacturer','Model ID','EAN','Category','Subcategory','Description','Notes','Weight (kg)','Height (mm)','Width (mm)','Depth (mm)','Installation','Website','Manual'],rows:(r.data||[]).map(x=>{const m=x.data||{};return[x.mname,m.modelId,m.ean,m.category,m.subcategory,m.description,m.notes,m.weight,m.height,m.width,m.depth,m.install||'Freestanding',m.website,m.manualUrl].map(f)})}}}
-async function mgLoad(id){if(D.models.some(x=>x.id===id))return true;const r=await SB.from('docs').select('data').eq('coll','models').eq('id',id).maybeSingle();if(r.error||!r.data)return false;
+async function mgLoad(id,fresh){const have=D.models.some(x=>x.id===id);if(have&&!fresh)return true;const r=await SB.from('docs').select('data').eq('coll','models').eq('id',id).maybeSingle();if(r.error||!r.data)return have;
   const raw=r.data.data,refs=[];JSON.stringify(raw).replace(/blob:([a-z0-9]+)/g,(m,x)=>refs.push(x));await Promise.all(refs.map(x=>SBDB.getBlob(x)));SBDB.refreshBlobs();
-  REM.models.set(id,raw);let miss=[],rec=null;for(let i=0;i<25;i++){miss=[];rec=unpack(raw,miss);if(!miss.length)break;await new Promise(z=>setTimeout(z,100))}if(miss.length)return false;
-  if(!D.models.some(x=>x.id===id)){D.models.push(rec);SYNC.models.set(id,canon(raw));D.models.sort((a,b)=>(a._o??1e9)-(b._o??1e9))}return true}
-async function mgOpen(id){const ok=await mgLoad(id).catch(()=>false);if(!ok){toast('That model could not be opened');return}openForm('model',id)}
+  REM.models.set(id,raw);let miss=[],rec=null;for(let i=0;i<25;i++){miss=[];rec=unpack(raw,miss);if(!miss.length)break;await new Promise(z=>setTimeout(z,100))}if(miss.length)return have;
+  if(!have){D.models.push(rec);SYNC.models.set(id,canon(raw));D.models.sort((a,b)=>(a._o??1e9)-(b._o??1e9))}else{const i=D.models.findIndex(x=>x.id===id),cn=canon(raw);if(i>=0&&SYNC.models.get(id)!==cn){rec._o=D.models[i]._o;D.models[i]=rec;SYNC.models.set(id,cn)}}return true}
+async function mgOpen(id){const ok=await mgLoad(id,true).catch(()=>false);if(!ok){toast('That model could not be opened');return}openForm('model',id)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mgp],[data-mgx]');if(!b||b.disabled)return;
   if(b.dataset.mgx){MG.q=MG.mfr=MG.cat=MG.sub=MG.inst='';MG.page=1;MG.key='';render();return}
   const pages=Math.max(1,Math.ceil((MG.total||0)/PSZ)),d=b.dataset.mgp;MG.page=d==='first'?1:d==='last'?pages:Math.min(pages,Math.max(1,MG.page+ +d));MG.key='';render();const m=$('#main');if(m&&m.scrollTo)m.scrollTo(0,0)});
@@ -1940,7 +1940,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='bwadd'){const r=$('#bwrows');r.insertAdjacentHTML('beforeend',bwRow({}));const i=r.lastElementChild.querySelector('input');if(i)i.focus();return}
   {const bd=e.target.closest&&e.target.closest('[data-bwdel]');if(bd){const row=bd.closest('[data-bwrow]');ask('Remove this booking window? It will be removed when you save the organisation.','Remove','Cancel').then(y=>{if(y)row.remove()});return}}
   {const vb=e.target.closest&&e.target.closest('[data-vt]');if(vb){const k=vtKey();VT[k]=vb.dataset.vt;if(vb.dataset.vt==='cards'&&V.view!=='setup'&&V.view!=='appliances'){V.cf={};V.ocf={};V.ucf={}}try{localStorage.setItem('ra_viewtype',JSON.stringify(VT))}catch(x){}render();return}}
-  const ed=e.target.closest('[data-edit]');if(ed){if(ed.dataset.edit==='model'&&mgOn()&&!D.models.some(x=>x.id===ed.dataset.id)){mgOpen(ed.dataset.id);return}openForm(ed.dataset.edit,ed.dataset.id)}
+  const ed=e.target.closest('[data-edit]');if(ed){if(ed.dataset.edit==='model'&&mgOn()){mgOpen(ed.dataset.id);return}openForm(ed.dataset.edit,ed.dataset.id)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#jpf')&&e.target.tagName!=='BUTTON'){e.preventDefault();addPartLine()}});
 document.addEventListener('change',e=>{
