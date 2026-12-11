@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 574</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 575</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -2211,7 +2211,7 @@ document.addEventListener('mouseout',e=>{if(e.target===cur)hide()});
 document.addEventListener('scroll',hide,true);document.addEventListener('mousedown',hide)})();
 load();
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{LAST=Date.now()}));
-setInterval(()=>{if(ME&&Date.now()-LAST>18e5)signOut('You were signed out after 30 minutes of inactivity.')},30000);
+setInterval(()=>{if(typeof IMPS!=='undefined'&&IMPS&&(IMPS.busy||IMPS.stage==='read'||IMPS.stage==='run'))LAST=Date.now();/* a model import that is still reading or saving counts as activity, so a long import is not cut off by the 30 minute sign-out */if(ME&&Date.now()-LAST>18e5)signOut('You were signed out after 30 minutes of inactivity.')},30000);
 sbBoot().catch(e=>{console.error(e);sbSetup('Something went wrong starting the app: '+(e&&e.message||e))});
 </script>
 </body>
