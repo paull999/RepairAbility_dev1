@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 585</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 586</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1290,12 +1290,15 @@ function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);
   else if(/refrigerator/.test(q0)&&(c0==='fridge freezers'||c0==='freezers'))set('Fridges',s);
   else if(/freezer/.test(q0)&&!/fridge/.test(q0)&&c0==='fridge freezers')set('Freezers',s);
   const q=s.toLowerCase(),lc=c.toLowerCase();
-  if(lc==='cooking'){
+  /* laundry appliances: the category is Laundry and the old category (washing machines, tumble dryers, washer dryers) is the sub-category; a fit word in the sub-category goes to Installation */
+  if(/^(washing machines?|tumble dryers?|washer[- ]?dryers?)$/.test(lc)){const f=AC_FIT.find(x=>x[0].test(q));if(f&&f[1]==='Integrated')o.install='Integrated';else if(f&&f[1]==='Freestanding'&&!o.install)o.install='Freestanding';set('Laundry',/^washing/.test(lc)?'Washing machines':/^tumble/.test(lc)?'Tumble dryers':'Washer dryers')}
+  else if(lc==='laundry'){set('Laundry',/washer[- ]?dryer/.test(q)?'Washer dryers':/tumble|dryer/.test(q)?'Tumble dryers':/wash/.test(q)?'Washing machines':/laundry cent/.test(q)?'Laundry centres':/cloth/.test(q)?'Cloth closets':s)}
+  if(c.toLowerCase()==='cooking'){
     if(/hood/.test(q)||(/extract/.test(q)&&!/hob/.test(q)))s='Hoods';else if(/hob/.test(q))s='Hobs';else if(/cooker|range/.test(q))s='Cookers';else if(/microwave/.test(q))s='Microwaves';else if(/warming/.test(q))s='Warming drawers';else if(/oven/.test(q))s='Ovens';
     if(!fuel)fuel=/dual/.test(q)?'Dual fuel':/\bgas\b/.test(q)?'Gas':/induction/.test(q)?'Induction':/ceramic/.test(q)?'Ceramic':/electric/.test(q)?'Electric':'';
     if(s==='Hobs'&&/dual[- ]fuel cooker/i.test(tx))s='Cookers';
     if(!fuel&&(s==='Hobs'||s==='Cookers'||s==='Ovens'))fuel=acFuel(s,o);
-  }else if(AC_FITCATS.includes(lc)){const f=AC_FIT.find(x=>x[0].test(q));s=f?f[1]:''}
+  }else if(AC_FITCATS.includes(lc)&&c!=='Laundry'){const f=AC_FIT.find(x=>x[0].test(q));s=f?f[1]:''}
   else if(lc==='vacuum cleaners'&&/robot/.test(q))s='Robot';
   o.category=c;o.subcategory=s;if(fuel)o.fuel=fuel;else if(!o.fuel)o.fuel=''}
 function acEnsure(o){acSeed();acCanon(o);const c=acN(o.category),s=acN(o.subcategory);if(!c){o.category='';o.subcategory=s;return}
