@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 588</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 589</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1294,8 +1294,8 @@ function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);
   if(/^(washing machines?|tumble dryers?|washer[- ]?dryers?)$/.test(lc)){const f=AC_FIT.find(x=>x[0].test(q));if(f&&f[1]==='Integrated')o.install='Integrated';else if(f&&f[1]==='Freestanding'&&!o.install)o.install='Freestanding';set('Laundry',/^washing/.test(lc)?'Washing machines':/^tumble/.test(lc)?'Tumble dryers':'Washer dryers')}
   else if(lc==='laundry'){set('Laundry',/washer[- ]?dryer/.test(q)?'Washer dryers':/tumble|dryer/.test(q)?'Tumble dryers':/wash/.test(q)?'Washing machines':/laundry cent/.test(q)?'Laundry centres':/cloth/.test(q)?'Cloth closets':s)}
   /* refrigeration: the category is Refrigeration; the old category is the sub-category, except American / French door fridge freezers, which are Large fridge freezers */
-  if(/^(fridges?|freezers?|fridge[- ]?freezers?|wine coolers?)$/.test(lc)){const f=AC_FIT.find(x=>x[0].test(q));if(f&&f[1]==='Integrated')o.install='Integrated';else if(f&&f[1]==='Freestanding'&&!o.install)o.install='Freestanding';set('Refrigeration',/^wine/.test(lc)?'Wine coolers':/^fridge[- ]?freezer/.test(lc)?(/american|french door/.test(q)?'Large fridge freezers':'Fridge freezers'):/^freezer/.test(lc)?'Freezers':'Fridges')}
-  else if(lc==='refrigeration'){const qq=q+' '+acN(o.description).slice(0,80).toLowerCase();set('Refrigeration',/american|french door|large fridge/.test(qq)&&!/^freezers?$/.test(q)?'Large fridge freezers':/fridge[- ]?freezer/.test(qq)?'Fridge freezers':/freezer/.test(qq)?'Freezers':/wine/.test(qq)?'Wine coolers':/fridge|refrigerator/.test(qq)?'Fridges':s)}
+  if(/^(fridges?|freezers?|fridge[- ]?freezers?|wine coolers?)$/.test(lc)){const f=AC_FIT.find(x=>x[0].test(q));if(f&&f[1]==='Integrated')o.install='Integrated';else if(f&&f[1]==='Freestanding'&&!o.install)o.install='Freestanding';set('Refrigeration',/^wine/.test(lc)?'Wine coolers':/^fridge[- ]?freezer/.test(lc)?(/american|french door|cross door/.test(q)?'Large fridge freezers':'Fridge freezers'):/^freezer/.test(lc)?'Freezers':'Fridges')}
+  else if(lc==='refrigeration'){const qq=q+' '+acN(o.description).slice(0,80).toLowerCase();set('Refrigeration',/american|french door|cross door|large fridge/.test(qq)&&!/^freezers?$/.test(q)?'Large fridge freezers':/fridge[- ]?freezer/.test(qq)?'Fridge freezers':/freezer/.test(qq)?'Freezers':/wine/.test(qq)?'Wine coolers':/fridge|refrigerator/.test(qq)?'Fridges':s)}
   if(c.toLowerCase()==='cooking'){
     if(/hood/.test(q)||(/extract/.test(q)&&!/hob/.test(q)))s='Hoods';else if(/hob/.test(q))s='Hobs';else if(/cooker|range/.test(q))s='Cookers';else if(/microwave/.test(q))s='Microwaves';else if(/warming/.test(q))s='Warming drawers';else if(/oven/.test(q))s='Ovens';
     if(!fuel)fuel=/dual/.test(q)?'Dual fuel':/\bgas\b/.test(q)?'Gas':/induction/.test(q)?'Induction':/ceramic/.test(q)?'Ceramic':/electric/.test(q)?'Electric':'';
@@ -1438,6 +1438,25 @@ function fitTabs(){const f=$('#frm'),pad=$('#tabpad');if(!f||!pad||!$('#dlg').op
 function showTab(n){const f=$('#frm');tabRaw(n);if(f._h)padTab(n);syncPT()}
 window.addEventListener('resize',()=>{clearTimeout(window._ft);window._ft=setTimeout(fitTabs,150)});
 const TABTIP={};
+function jobWizard(){const f=$('#frm');if(!f)return;
+  const S=[['Appliance','Find the appliance','Search the models list first, or type the manufacturer and model ID in. The category and fuel fill in from the model.'],['Customer','Customer details','Who is the repair for, and where is the appliance?'],['Details','Job details','Which organisation is the job for, and anything the servicer should know.']];
+  f.querySelectorAll('[data-tab="Notes"]').forEach(c=>{c.dataset.tab='Details'});
+  f.querySelectorAll('[data-vh]').forEach(h=>h.remove());const jv=f.querySelector('#jvisits');if(jv)jv.remove();
+  const bar=f.querySelector('.tabs'),wz=document.createElement('div');wz.id='wz';wz.style.gridColumn='1/-1';wz.setAttribute('aria-live','polite');
+  if(bar)bar.replaceWith(wz);else f.querySelector('h2').after(wz);
+  const acts=f.querySelector('.acts'),sv=acts.querySelector('button[type=submit]'),bk=acts.querySelector('#bookb');if(bk)bk.hidden=true;
+  const back=document.createElement('button');back.type='button';back.className='btn ghost';back.textContent='Back';
+  const next=document.createElement('button');next.type='button';next.className='btn';next.textContent='Next';
+  sv.before(back,next);let i=0;
+  const go=n=>{i=n;tabRaw(S[n][0]);
+    wz.innerHTML='<ol style="list-style:none;margin:0 0 4px;padding:0;display:flex;gap:14px;flex-wrap:wrap">'+S.map((s,k)=>'<li style="display:flex;align-items:center;gap:6px;font-weight:600;color:'+(k===n?'var(--ink)':'var(--mute)')+'"'+(k===n?' aria-current="step"':'')+'><span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:13px;color:'+(k<=n?'#fff':'var(--mute)')+';background:'+(k<=n?'var(--acc)':'color-mix(in srgb,var(--mute) 18%,var(--panel))')+'">'+(k<n?'✓':k+1)+'</span>'+s[1]+'</li>').join('')+'</ol><p style="margin:2px 0 6px;color:var(--mute);font-size:13px">Step '+(n+1)+' of '+S.length+'. '+S[n][2]+'</p>';
+    back.hidden=n===0;next.hidden=n===S.length-1;sv.hidden=n!==S.length-1;
+    const fe=f.querySelector('[data-tab="'+S[n][0]+'"] input:not([type=hidden]):not([readonly]),[data-tab="'+S[n][0]+'"] select');if(fe&&n>0)try{fe.focus()}catch(x){}};
+  const stepOK=()=>{const cur=S[i][0];for(const c of f.querySelectorAll('[data-tab="'+cur+'"]')){const els=c.matches('input,select,textarea')?[c]:[...c.querySelectorAll('input,select,textarea')];for(const el of els){if(!el.disabled&&!el.checkValidity()){el.reportValidity();return false}}}return true};
+  next.onclick=()=>{if(stepOK())go(i+1)};back.onclick=()=>go(i-1);
+  f.addEventListener('keydown',e=>{if(e.key==='Enter'&&i<S.length-1&&e.target.tagName==='INPUT'){e.preventDefault();next.click()}});
+  f.addEventListener('invalid',e=>{const t=e.target.closest&&e.target.closest('[data-tab]');if(t){const n=S.findIndex(s=>s[0]===t.dataset.tab);if(n>=0&&n!==i)go(n)}},true);
+  go(0)}
 function setupTabs(t){const f=$('#frm'),names=Object.keys(t),map={};names.forEach(n=>t[n].forEach(k=>{map[k]=n}));
   [...f.children].forEach(c=>{const el=c.matches&&c.matches('[name]')?c:c.querySelector('[name]'),key=el?el.name:(c.id||c.dataset.k);if(key&&map[key])c.dataset.tab=map[key]});
   const bar=document.createElement('div');bar.className='tabs';bar.setAttribute('role','tablist');bar.style.gridColumn='1/-1';
@@ -1998,7 +2017,7 @@ function openForm(type,id){SUBBACK=null;
     if(type==='format'){D.users.forEach(u=>{u.formats=(u.formats||[]).filter(f=>f!==id)})}
     
     save();$('#dlg').close();render();toast(`Deleted ${t.label}`)})};
-  if(t.tabs)setupTabs(type==='job'&&ADM()&&rec.id?{...t.tabs,'Job Stats':['jstats'],History:['jhist']}:t.tabs);if(type==='job'){setTabCounts(rec);applSync('')}if(type==='model'){syncWeb();syncWL();mpRefresh()}if(type==='org'){initBW(rec);initAG(rec);initPC(rec);initOD(rec);syncOT()}if(type==='syscov')initPC(rec);if(type==='sysprice'||type==='custprice')initAG(rec);syncWeb();syncPT();$('#frm').dataset.ftype=type;$('#dlg').showModal();if(type==='job')fitTabs();if($('#tplp'))tplPrev();
+  if(t.tabs)setupTabs(type==='job'&&ADM()&&rec.id?{...t.tabs,'Job Stats':['jstats'],History:['jhist']}:t.tabs);if(type==='job'){setTabCounts(rec);applSync('')}if(type==='model'){syncWeb();syncWL();mpRefresh()}if(type==='org'){initBW(rec);initAG(rec);initPC(rec);initOD(rec);syncOT()}if(type==='syscov')initPC(rec);if(type==='sysprice'||type==='custprice')initAG(rec);syncWeb();syncPT();$('#frm').dataset.ftype=type;$('#dlg').showModal();if(type==='job'&&!id)jobWizard();else if(type==='job')fitTabs();if($('#tplp'))tplPrev();
 }
 document.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('a[data-ext]'))return;
