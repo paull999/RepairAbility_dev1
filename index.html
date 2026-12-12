@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 587</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 588</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1278,7 +1278,7 @@ function acFuel(s,o){const d=acN(o.description).toLowerCase(),n=acN(o.notes).toL
   return/(solid|sealed) plate/.test(d)?'Electric':''}
 function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);const tx=acN(o.description)+' '+acN(o.notes),set=(a,b)=>{c=a;s=b},kc=c.toLowerCase();
   if((kc==='other'||!kc)&&/\b(?:tvs?|televisions?|qled|oled)\b/i.test(acN(o.description).slice(0,80)))set('Televisions','');
-  if(kc==='floorcare'||kc==='floor cleaners')set('Vacuum cleaners','');else if(kc==='monitors'||kc==='monitors and projectors')set('Televisions','Monitors');else if(kc==='heat pumps')set('Heating','Heat pumps');else if(kc==='outdoor heating')set('Heating','Patio heaters');else if(kc==='air purifiers')set('Air Conditioning','Air purifiers');else if(kc==='ventilation')set('Cooking','Hoods');else if(kc==='microwaves')set('Cooking','Microwaves');else if(kc==='refrigeration')set('Fridges','');else if(['kitchen machines','kitchen essentials','food preparation'].includes(kc))c='Small appliances';
+  if(kc==='floorcare'||kc==='floor cleaners')set('Vacuum cleaners','');else if(kc==='monitors'||kc==='monitors and projectors')set('Televisions','Monitors');else if(kc==='heat pumps')set('Heating','Heat pumps');else if(kc==='outdoor heating')set('Heating','Patio heaters');else if(kc==='air purifiers')set('Air Conditioning','Air purifiers');else if(kc==='ventilation')set('Cooking','Hoods');else if(kc==='microwaves')set('Cooking','Microwaves');else if(['kitchen machines','kitchen essentials','food preparation'].includes(kc))c='Small appliances';
   const q0=s.toLowerCase(),c0=c.toLowerCase();
   if(/washer[- ]?dryer/.test(q0)&&c0!=='washer dryers')set('Washer dryers','');
   else if(/coffee/.test(q0)&&c0!=='small appliances')set('Small appliances','Coffee machines');
@@ -1293,12 +1293,15 @@ function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);
   /* laundry appliances: the category is Laundry and the old category (washing machines, tumble dryers, washer dryers) is the sub-category; a fit word in the sub-category goes to Installation */
   if(/^(washing machines?|tumble dryers?|washer[- ]?dryers?)$/.test(lc)){const f=AC_FIT.find(x=>x[0].test(q));if(f&&f[1]==='Integrated')o.install='Integrated';else if(f&&f[1]==='Freestanding'&&!o.install)o.install='Freestanding';set('Laundry',/^washing/.test(lc)?'Washing machines':/^tumble/.test(lc)?'Tumble dryers':'Washer dryers')}
   else if(lc==='laundry'){set('Laundry',/washer[- ]?dryer/.test(q)?'Washer dryers':/tumble|dryer/.test(q)?'Tumble dryers':/wash/.test(q)?'Washing machines':/laundry cent/.test(q)?'Laundry centres':/cloth/.test(q)?'Cloth closets':s)}
+  /* refrigeration: the category is Refrigeration; the old category is the sub-category, except American / French door fridge freezers, which are Large fridge freezers */
+  if(/^(fridges?|freezers?|fridge[- ]?freezers?|wine coolers?)$/.test(lc)){const f=AC_FIT.find(x=>x[0].test(q));if(f&&f[1]==='Integrated')o.install='Integrated';else if(f&&f[1]==='Freestanding'&&!o.install)o.install='Freestanding';set('Refrigeration',/^wine/.test(lc)?'Wine coolers':/^fridge[- ]?freezer/.test(lc)?(/american|french door/.test(q)?'Large fridge freezers':'Fridge freezers'):/^freezer/.test(lc)?'Freezers':'Fridges')}
+  else if(lc==='refrigeration'){const qq=q+' '+acN(o.description).slice(0,80).toLowerCase();set('Refrigeration',/american|french door|large fridge/.test(qq)&&!/^freezers?$/.test(q)?'Large fridge freezers':/fridge[- ]?freezer/.test(qq)?'Fridge freezers':/freezer/.test(qq)?'Freezers':/wine/.test(qq)?'Wine coolers':/fridge|refrigerator/.test(qq)?'Fridges':s)}
   if(c.toLowerCase()==='cooking'){
     if(/hood/.test(q)||(/extract/.test(q)&&!/hob/.test(q)))s='Hoods';else if(/hob/.test(q))s='Hobs';else if(/cooker|range/.test(q))s='Cookers';else if(/microwave/.test(q))s='Microwaves';else if(/warming/.test(q))s='Warming drawers';else if(/oven/.test(q))s='Ovens';
     if(!fuel)fuel=/dual/.test(q)?'Dual fuel':/\bgas\b/.test(q)?'Gas':/induction/.test(q)?'Induction':/ceramic/.test(q)?'Ceramic':/electric/.test(q)?'Electric':'';
     if(s==='Hobs'&&/dual[- ]fuel cooker/i.test(tx))s='Cookers';
     if(!fuel&&(s==='Hobs'||s==='Cookers'||s==='Ovens'))fuel=acFuel(s,o);
-  }else if(AC_FITCATS.includes(lc)&&c!=='Laundry'){const f=AC_FIT.find(x=>x[0].test(q));s=f?f[1]:''}
+  }else if(AC_FITCATS.includes(lc)&&c!=='Laundry'&&c!=='Refrigeration'){const f=AC_FIT.find(x=>x[0].test(q));s=f?f[1]:''}
   else if(lc==='vacuum cleaners'&&/robot/.test(q))s='Robot';
   o.category=c;o.subcategory=s;if(fuel)o.fuel=fuel;else if(!o.fuel)o.fuel=''}
 function acEnsure(o){acSeed();acCanon(o);const c=acN(o.category),s=acN(o.subcategory);if(!c){o.category='';o.subcategory=s;return}
