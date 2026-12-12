@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 583</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 584</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1266,6 +1266,16 @@ function acSeed(){if(D.appCatSeeded||D.appCats.length||D.appSubcats.length||!D.m
 /* tidies the category, sub-category and fuel of a model that is saved or imported, so every source ends up on the same clean lists */
 const AC_FIT=[[/semi[- ]?integrated/,'Semi-integrated'],[/integrated/,'Integrated'],[/built[- ]?under/,'Built-under'],[/built[- ]?in/,'Built-in'],[/under[- ]?counter/,'Undercounter'],[/american/,'American'],[/cross door/,'Cross door'],[/french door/,'French door'],[/chest/,'Chest'],[/upright/,'Upright'],[/free[- ]?standing/,'Freestanding']];
 const AC_FITCATS=['fridges','freezers','fridge freezers','dishwashers','washing machines','washer dryers','tumble dryers','wine coolers'];
+/* fuel of a cooker, hob or oven that the source does not state: the title first, then the notes, then the whole text (same rules used to fill the existing models) */
+function acFuel(s,o){const d=acN(o.description).toLowerCase(),n=acN(o.notes).toLowerCase(),tx=d+' '+n,K=[['Dual fuel',/dual[- ]fuel/],['Induction',/induction/],['Ceramic',/ceramic/],['Gas',/\bgas\b/],['Electric',/electric/]],ft=(n.match(/fuel type\s*:\s*([^\n*]+)/)||[])[1]||'';
+  if(/fuel type\s*:\s*oil\b/.test(n))return'Oil';
+  const cl=tx.replace(/gas replacement|over gas hobs|gas safe|gas connection|gas hose|gas regulator|gas supply|gas type|gas conversion|natural gas|lpg/g,'').replace(/electric(al)? (ignition|supply|connection|clock|timer|socket|plug|power|spark|cable|rating|consumption)|electronic/g,'');
+  if((s==='Cookers'||s==='Ovens')&&!ft&&/\bgas\b/.test(cl)&&/electric/.test(cl)&&!/gas (cooker|oven|single oven)/.test(d))return'Dual fuel';
+  if(s==='Ovens'){if(/dual[- ]fuel/.test(d))return'Dual fuel';const g=/\bgas\b/.test(d),e=/electric/.test(d);if(g&&!e)return'Gas';if(e&&!g)return'Electric'}
+  else{const f=K.find(k=>k[1].test(d));if(f)return f[0]}
+  if(ft){if(/dual/.test(ft))return'Dual fuel';const f=K.find(k=>k[1].test(ft));if(f)return f[0]}
+  const fs=K.filter(k=>k[1].test(tx));if(fs.length===1)return fs[0][0];
+  return/(solid|sealed) plate/.test(d)?'Electric':''}
 function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);const tx=acN(o.description)+' '+acN(o.notes),set=(a,b)=>{c=a;s=b},kc=c.toLowerCase();
   if(kc==='floorcare'||kc==='floor cleaners')set('Vacuum cleaners','');else if(kc==='monitors'||kc==='monitors and projectors')set('Televisions','Monitors');else if(kc==='heat pumps')set('Heating','Heat pumps');else if(kc==='outdoor heating')set('Heating','Patio heaters');else if(kc==='air purifiers')set('Air Conditioning','Air purifiers');else if(kc==='ventilation')set('Cooking','Hoods');else if(kc==='microwaves')set('Cooking','Microwaves');else if(kc==='refrigeration')set('Fridges','');else if(['kitchen machines','kitchen essentials','food preparation'].includes(kc))c='Small appliances';
   const q0=s.toLowerCase(),c0=c.toLowerCase();
@@ -1283,9 +1293,7 @@ function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);
     if(/hood/.test(q)||(/extract/.test(q)&&!/hob/.test(q)))s='Hoods';else if(/hob/.test(q))s='Hobs';else if(/cooker|range/.test(q))s='Cookers';else if(/microwave/.test(q))s='Microwaves';else if(/warming/.test(q))s='Warming drawers';else if(/oven/.test(q))s='Ovens';
     if(!fuel)fuel=/dual/.test(q)?'Dual fuel':/\bgas\b/.test(q)?'Gas':/induction/.test(q)?'Induction':/ceramic/.test(q)?'Ceramic':/electric/.test(q)?'Electric':'';
     if(s==='Hobs'&&/dual[- ]fuel cooker/i.test(tx))s='Cookers';
-    if(!fuel&&/fuel type\s*:\s*oil\b/i.test(tx))fuel='Oil';
-    if(!fuel&&(s==='Cookers'||s==='Ovens')&&!/fuel type\s*:/i.test(tx)){const t2=tx.replace(/gas replacement|over gas hobs|gas safe|gas connection|gas hose|gas regulator|gas supply|gas type|gas conversion|natural gas|lpg/gi,'').replace(/electric(al)? (ignition|supply|connection|clock|timer|socket|plug|power|spark|cable|rating|consumption)|electronic/gi,'');if(/\bgas\b/i.test(t2)&&/electric/i.test(t2)&&!/gas (cooker|oven|single oven)/i.test(acN(o.description)))fuel='Dual fuel'}
-    if(!fuel&&(s==='Hobs'||s==='Cookers'||s==='Ovens')){const g=/\bgas\b/i.test(tx),ind=/induction/i.test(tx),cer=/ceramic/i.test(tx),el=/electric/i.test(tx)&&!cer;fuel=/dual[- ]fuel/i.test(tx)?'Dual fuel':g&&!ind&&!el&&!cer?'Gas':ind&&!g&&!el&&!cer?'Induction':cer&&!g&&!ind?'Ceramic':el&&!g&&!ind?'Electric':''}
+    if(!fuel&&(s==='Hobs'||s==='Cookers'||s==='Ovens'))fuel=acFuel(s,o);
   }else if(AC_FITCATS.includes(lc)){const f=AC_FIT.find(x=>x[0].test(q));s=f?f[1]:''}
   else if(lc==='vacuum cleaners'&&/robot/.test(q))s='Robot';
   o.category=c;o.subcategory=s;if(fuel)o.fuel=fuel;else if(!o.fuel)o.fuel=''}
