@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 584</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 585</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1277,6 +1277,7 @@ function acFuel(s,o){const d=acN(o.description).toLowerCase(),n=acN(o.notes).toL
   const fs=K.filter(k=>k[1].test(tx));if(fs.length===1)return fs[0][0];
   return/(solid|sealed) plate/.test(d)?'Electric':''}
 function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);const tx=acN(o.description)+' '+acN(o.notes),set=(a,b)=>{c=a;s=b},kc=c.toLowerCase();
+  if((kc==='other'||!kc)&&/\b(?:tvs?|televisions?|qled|oled)\b/i.test(acN(o.description).slice(0,80)))set('Televisions','');
   if(kc==='floorcare'||kc==='floor cleaners')set('Vacuum cleaners','');else if(kc==='monitors'||kc==='monitors and projectors')set('Televisions','Monitors');else if(kc==='heat pumps')set('Heating','Heat pumps');else if(kc==='outdoor heating')set('Heating','Patio heaters');else if(kc==='air purifiers')set('Air Conditioning','Air purifiers');else if(kc==='ventilation')set('Cooking','Hoods');else if(kc==='microwaves')set('Cooking','Microwaves');else if(kc==='refrigeration')set('Fridges','');else if(['kitchen machines','kitchen essentials','food preparation'].includes(kc))c='Small appliances';
   const q0=s.toLowerCase(),c0=c.toLowerCase();
   if(/washer[- ]?dryer/.test(q0)&&c0!=='washer dryers')set('Washer dryers','');
