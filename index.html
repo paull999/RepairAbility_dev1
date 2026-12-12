@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 582</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 583</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1284,6 +1284,7 @@ function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);
     if(!fuel)fuel=/dual/.test(q)?'Dual fuel':/\bgas\b/.test(q)?'Gas':/induction/.test(q)?'Induction':/ceramic/.test(q)?'Ceramic':/electric/.test(q)?'Electric':'';
     if(s==='Hobs'&&/dual[- ]fuel cooker/i.test(tx))s='Cookers';
     if(!fuel&&/fuel type\s*:\s*oil\b/i.test(tx))fuel='Oil';
+    if(!fuel&&(s==='Cookers'||s==='Ovens')&&!/fuel type\s*:/i.test(tx)){const t2=tx.replace(/gas replacement|over gas hobs|gas safe|gas connection|gas hose|gas regulator|gas supply|gas type|gas conversion|natural gas|lpg/gi,'').replace(/electric(al)? (ignition|supply|connection|clock|timer|socket|plug|power|spark|cable|rating|consumption)|electronic/gi,'');if(/\bgas\b/i.test(t2)&&/electric/i.test(t2)&&!/gas (cooker|oven|single oven)/i.test(acN(o.description)))fuel='Dual fuel'}
     if(!fuel&&(s==='Hobs'||s==='Cookers'||s==='Ovens')){const g=/\bgas\b/i.test(tx),ind=/induction/i.test(tx),cer=/ceramic/i.test(tx),el=/electric/i.test(tx)&&!cer;fuel=/dual[- ]fuel/i.test(tx)?'Dual fuel':g&&!ind&&!el&&!cer?'Gas':ind&&!g&&!el&&!cer?'Induction':cer&&!g&&!ind?'Ceramic':el&&!g&&!ind?'Electric':''}
   }else if(AC_FITCATS.includes(lc)){const f=AC_FIT.find(x=>x[0].test(q));s=f?f[1]:''}
   else if(lc==='vacuum cleaners'&&/robot/.test(q))s='Robot';
