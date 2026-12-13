@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 594</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 595</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1152,12 +1152,16 @@ function applCatOpts(cur){cur=cur||'';const n=applCatNames();if(cur&&!n.some(x=>
 function applSubOpts(cat,cur){cur=cur||'';const c=D.appCats.find(x=>acKey(x.name)===acKey(cat)),n=c?acSorted(D.appSubcats.filter(x=>x.category===c.id)).map(x=>x.name):[];if(cur&&!n.some(x=>acKey(x)===acKey(cur)))n.push(cur);return'<option value="">'+(cat?'None':'Choose a category first')+'</option>'+n.map(x=>`<option value="${esc(x)}"${acKey(x)===acKey(cur)?' selected':''}>${esc(x)}</option>`).join('')}
 const FUELS=['Gas','Electric','Ceramic','Induction','Oil','Dual fuel'];
 const fuelOpts=cur=>'<option value="">Not applicable</option>'+FUELS.map(x=>`<option value="${x}"${x===cur?' selected':''}>${x}</option>`).join('');
-function applSetCat(cat,sub){const c=document.getElementById('applCat'),s=document.getElementById('applSub');if(!c||!s)return;c.innerHTML=applCatOpts(cat);s.innerHTML=applSubOpts(c.value,sub)}
+/* the fuel field is only shown for appliances that need a fuel type (cookers, hobs and ovens), or when a fuel is already set */
+const fuelNeeded=(c,s)=>/^cooking$/i.test(String(c||'').trim())&&(!String(s||'').trim()||/^(cookers|hobs|ovens)$/i.test(String(s).trim()));
+function applFuelVis(clear){const f=document.getElementById('applFuel'),l=document.getElementById('applFuelL'),c=document.getElementById('applCat'),s=document.getElementById('applSub');if(!f||!l||!c)return;const need=fuelNeeded(c.value,s&&s.value);if(!need&&clear)f.value='';l.style.display=(need||f.value)?'grid':'none'}
+function applSetCat(cat,sub){const c=document.getElementById('applCat'),s=document.getElementById('applSub');if(!c||!s)return;c.innerHTML=applCatOpts(cat);s.innerHTML=applSubOpts(c.value,sub);applFuelVis(false)}
+document.addEventListener('change',e=>{const i=e.target&&e.target.id;if(i==='applCat'||i==='applSub')applFuelVis(true)});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='applCat'){const s=document.getElementById('applSub');if(s)s.innerHTML=applSubOpts(e.target.value,'')}});
 function applBlock(rec){const alk=(typeof isAgentMe==='function'&&isAgentMe()&&rec.id)?' disabled title="Only administrators can change the appliance category"':'';const m0=D.manufacturers.find(x=>x.id===rec.applMfr),d0=mlById(rec.applModel);
   const mt=m0?m0.name:(rec.applMfrText||''),dt=d0?d0.modelId:(rec.applModelText||'');
   if(rec.applModel&&!d0&&typeof SB!=='undefined'&&SB)mlGet(rec.applModel).then(x=>{const b=document.getElementById('applModelText');if(x&&b&&!b.value){b.value=x.modelId;applSync()}}).catch(()=>{});
-  const lb='display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)',row='display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end';
+  const fnd=fuelNeeded(rec.applCat,rec.applSub)||!!rec.applFuel,lb='display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)',row='display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end';
   return`<div id="appl" data-k="appl" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
     <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="applFind">Find appliance</button><span style="color:var(--mute);font-size:13px">Search the models list and pick one, or type the manufacturer and model ID in below.</span></div>
   <div><label style="${lb}">Manufacturer *<input class="in" type="text" name="applMfrText" id="applMfrText" value="${esc(mt)}" list="applMfrList" required autocomplete="off" placeholder="Type it in, or use Find appliance"></label></div>
@@ -1165,7 +1169,7 @@ function applBlock(rec){const alk=(typeof isAgentMe==='function'&&isAgentMe()&&r
   <label style="${lb}">Serial number *<input class="in" type="text" name="serial" id="applSerial" value="${esc(rec.serial||'')}" required autocomplete="off"></label>
   <label style="${lb}">Category *<select class="in" name="applCat" id="applCat" required${alk}>${applCatOpts(rec.applCat)}</select></label>
   <label style="${lb}">Sub-category<select class="in" name="applSub" id="applSub"${alk}>${applSubOpts(rec.applCat,rec.applSub)}</select></label>
-  <label style="${lb}">Fuel<select class="in" name="applFuel" id="applFuel"${alk}>${fuelOpts(rec.applFuel)}</select></label>
+  <label id="applFuelL" style="${lb}${fnd?'':';display:none'}">Fuel<select class="in" name="applFuel" id="applFuel"${alk}>${fuelOpts(rec.applFuel)}</select></label>
   <datalist id="applMfrList">${[...D.manufacturers].sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'})).map(m=>`<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('')}</datalist><datalist id="applModList"></datalist>
   <div id="applInfo" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div></div>`}
 const applThumb=(m,z)=>(m&&(m.pics||[])[0]&&m.pics[0].data)?`<img src="${esc(m.pics[0].data)}" alt="" style="width:${z}px;height:${z}px;object-fit:cover;border-radius:6px;display:block">`:`<div style="width:${z}px;height:${z}px;border-radius:6px;background:color-mix(in srgb,var(--mute) 12%,var(--panel))"></div>`;
@@ -1176,7 +1180,7 @@ function applRead(){const g=id=>{const e=document.getElementById(id);return e?e.
   return{applMfr:m?m.id:'',applMfrText:m?'':mt,applModel:d?d.id:'',applModelText:d?'':dt,serial:g('applSerial'),applCat:g('applCat'),applSub:g('applSub'),applFuel:g('applFuel')}}
 function applSync(){const g=id=>document.getElementById(id);if(!g('applMfrText'))return;
   const m=applMfrOf(g('applMfrText').value),d=applModOf(m&&m.id,g('applModelText').value),dl=g('applModList');
-  if(d&&d.category&&g('applCat')&&!g('applCat').value){applSetCat(d.category,d.subcategory||'');if(g('applFuel')&&d.fuel)g('applFuel').value=d.fuel;if(typeof syncJP==='function'&&document.getElementById('frm'))syncJP()}
+  if(d&&d.category&&g('applCat')&&!g('applCat').value){applSetCat(d.category,d.subcategory||'');if(g('applFuel')&&d.fuel)g('applFuel').value=d.fuel;applFuelVis(false);if(typeof syncJP==='function'&&document.getElementById('frm'))syncJP()}
   if(m&&!ML.mf.has(m.id)&&!ML.pend.has(m.id)&&typeof SB!=='undefined'&&SB){ML.pend.add(m.id);mlOfMfr(m.id).catch(()=>ML.mf.set(m.id,[])).finally(()=>{ML.pend.delete(m.id);applSync()})}
   const key=m?m.id+(ML.mf.has(m.id)?'+':''):'';if(dl.dataset.m!==key){dl.dataset.m=key;dl.innerHTML=m?applModelsSorted(m.id).slice(0,1000).map(x=>`<option value="${esc(x.modelId)}">${esc(String(x.description||'').slice(0,60))}</option>`).join(''):''}
   const ro=(l,v)=>`<div style="display:grid;gap:4px"><span style="font-size:13px;font-weight:600;color:var(--mute)">${l}</span><div style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--mute) 10%,var(--panel));min-height:20px;white-space:pre-wrap">${esc(v||'—')}</div></div>`;
@@ -1216,7 +1220,7 @@ function applLookup(){let dg=document.getElementById('apld');if(!dg){dg=document
       dg.querySelector('#aplr').innerHTML=sh.length?`<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;position:sticky;top:0;background:var(--panel)"><th style="padding:6px 8px">Manufacturer</th><th style="padding:6px 8px">Model ID</th><th style="padding:6px 8px">Category</th><th style="padding:6px 8px">Description</th></tr></thead><tbody>${sh.map(x=>`<tr data-apl="${esc(x.id)}" tabindex="0" style="cursor:pointer;border-top:1px solid var(--line)"><td style="padding:6px 8px">${esc(mfName(x.manufacturer))}</td><td style="padding:6px 8px;font-weight:600">${esc(x.modelId)}</td><td style="padding:6px 8px">${esc(x.category||'')}</td><td style="padding:6px 8px">${esc(String(x.description||'').slice(0,90))}</td></tr>`).join('')}</tbody></table>`:'<p class="empty" style="padding:14px">No models match.</p>';
       dg.querySelector('#aplcnt').textContent=total.toLocaleString()+' model'+(total===1?'':'s')+(total>100?' match. Showing the first 100, so type more to narrow the list.':' match. Click one to select it.')})
     .catch(()=>{if(my===tk)dg.querySelector('#aplcnt').textContent='The models could not be searched. Check the connection and try again.'})};
-  const pick=id=>{const x=mlById(id);if(!x)return;const a=document.getElementById('applMfrText'),b=document.getElementById('applModelText');if(a)a.value=mfName(x.manufacturer);if(b)b.value=x.modelId;applSetCat(x.category||'',x.subcategory||'');dg.close();applSync();if(b)b.dispatchEvent(new Event('input',{bubbles:true}))};
+  const pick=id=>{const x=mlById(id);if(!x)return;const a=document.getElementById('applMfrText'),b=document.getElementById('applModelText');if(a)a.value=mfName(x.manufacturer);if(b)b.value=x.modelId;applSetCat(x.category||'',x.subcategory||'');{const ff=document.getElementById('applFuel');if(ff){ff.value=x.fuel||'';applFuelVis(false)}}dg.close();applSync();if(b)b.dispatchEvent(new Event('input',{bubbles:true}))};
   dg.oninput=e=>{if(e.target.id==='aplq'){clearTimeout(tm);tm=setTimeout(run,250)}};dg.onchange=e=>{if(e.target.id==='aplc')subs();if(['aplm','aplc','apls'].includes(e.target.id))run()};
   dg.onclick=e=>{if(e.target.id==='aplx'){dg.close();return}const r=e.target.closest('[data-apl]');if(r)pick(r.dataset.apl)};
   dg.onkeydown=e=>{if(e.key==='Enter'){const r=e.target.closest&&e.target.closest('[data-apl]');if(r){e.preventDefault();pick(r.dataset.apl)}}};
@@ -1683,7 +1687,7 @@ function sheetPhoto(u){return new Promise(res=>{if(!u)return res(null);const im=
 function sheetModel(j){
   const o=orgn(j.org),jt=null,ag=agt(j.agent),so=orgn(j.sorg);
   const secs=[
-    {h:'Job',rows:[['Job number',j.number],['External job reference',j.extRef],['Job title',j.title],['Status',j.status],['Category',j.applCat],['Sub-category',j.applSub],['Fuel',j.applFuel],['Scheduled date',fdate(j.date)],['Created',fdt(j.created)]]},
+    {h:'Job',rows:[['Job number',j.number],['External job reference',j.extRef],['Job title',j.title],['Status',j.status],['Category',j.applCat],['Sub-category',j.applSub],...(j.applFuel?[['Fuel',j.applFuel]]:[]),['Scheduled date',fdate(j.date)],['Created',fdt(j.created)]]},
     {h:'Customer',rows:[['Name',j.custName],['Email',j.custEmail],['Telephone',j.custPhone],['Address',jaddr(j)]]},
     {h:'Organisation and service',rows:[['Organisation',o&&o.name],['Assigned servicer',so&&so.name],['Booking window',j.bookingWindow],['Service agent',ag&&ag.name+(ag.phone?' ('+ag.phone+')':'')]]},
     {h:'Pricing',rows:[['Job price',gbp(jobPriceOf(j))],...(isSvOrg(j.org)?[]:[['Auth Type',agAuthTxt(agFind(j.org,jobCS(j),j.date))||'\u2013'],[agLimLbl((agFind(j.org,jobCS(j),j.date)||{}).basis),agLimTxt(agFind(j.org,jobCS(j),j.date))||'\u2013']]),['Parts price',gbp(jobTotal(j))],['Total price',gbp(totalPrice(j))]]},
