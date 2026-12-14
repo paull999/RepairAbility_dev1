@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 597</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 598</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -400,7 +400,7 @@ function modelUpdView(){const ms=[...D.manufacturers].sort((a,b)=>String(a.name)
   <label>Manufacturer<select class="in" id="mum" aria-label="Manufacturer"><option value="">Choose a manufacturer</option>${ms.map(m=>`<option value="${esc(m.id)}"${V.mum===m.id?' selected':''}${muOk(m)?' style="background:#d9f2d9;color:#0b3d0b;font-weight:600"':' style="color:#9aa0a6"'}>${esc(m.name)}${mfC(m)}</option>`).join('')}</select></label>
   <label style="flex-direction:row;align-items:center;align-self:flex-start;gap:8px;font-size:14px"><input type="checkbox" id="muf10" style="margin:0"${V.muf10?' checked':''}> First 10 only</label>
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="btn ghost" data-mu="export" id="muexp"${muDirect(D.manufacturers.find(x=>x.id===V.mum))?' hidden':''}${muNoExp(D.manufacturers.find(x=>x.id===V.mum))?' disabled title="No export file is needed for this manufacturer. Use Import."':''}>Export</button><button class="btn ghost" data-mu="aegjs" id="muaeg"${isAeg(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'} title="Copy the script that reads the AEG range from www.aeg.co.uk">Copy AEG script</button><button class="btn" data-mu="import">Import</button></div>
-  <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button class="btn ghost" data-mu="check" id="mucheck" title="Reads every manufacturer importer in turn and emails you what is new and what is missing. Nothing is imported.">Check all imports</button><span style="color:var(--mute);font-size:13px">Reads each manufacturer's website in turn (not the AEG script one), compares it with the models already here and emails you the differences, with links to the new models. Nothing is imported. It can take an hour or more (Vax and Elica are slow and are done last): leave this page open.</span></div>
+  <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-mu="check" id="mucheck" title="Starts a check on the server that emails you what is new and what is missing. Nothing is imported.">Check all imports</button><button class="btn ghost" data-mu="checkstop" id="mucheckstop" title="Stops a check that is running on the server">Stop the check</button></div><span style="color:var(--mute);font-size:13px">Runs on the server, so you can close this page. It reads each manufacturer's website in turn (not the AEG script one), compares it with the models already here and emails you the differences, with links to the new models. Nothing is imported. It can take an hour or more. Click the button again to see how far it has got.</span></div>
   <p id="muwarn" role="note" style="margin:0;font-size:13.5px;background:#fff4d6;color:#5c4400;border:1px solid #e6c766;border-radius:6px;padding:8px 10px"${muWarn(D.manufacturers.find(x=>x.id===V.mum))?'':' hidden'}>${esc(muWarn(D.manufacturers.find(x=>x.id===V.mum))||'')}</p><p id="mumsg" role="status" style="margin:0;font-size:14px"></p></div>`}
 /* a warning shown under the manufacturer list for sites that ask to be read slowly */
 const muWarn=m=>{const n=m&&String(m.name||'').trim().toLowerCase();return n==='vax'?'Warning: reading the Vax range can take a very long time. Vax asks automated readers to wait 30 seconds between requests, so each model takes about 30 seconds and reading the whole range (about 36 products) takes around 20 minutes. Once the models have been read they are imported straight away: you will not be asked for permission to import them. Leave this page open until it finishes.':n==='elica'?'Warning: reading the Elica range is slow. Each family page has several colours and widths with their own product codes, and the reader has to select each one in turn, pausing between requests. A full read takes about 30 minutes. Leave this page open until it shows the preview.':''};
@@ -438,50 +438,19 @@ async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)ms
     if(IMPS&&IMPS.stage==='preview'&&!(IMPS.missing&&IMPS.missing.length)&&!IMPS.busy)await impRun()}
   finally{bs.forEach(b=>b.disabled=false)}}
 
-/* Check all imports: reads every site importer in turn (never the AEG script one), compares it with the models already in the system and emails a report to the current user. Nothing is imported or changed. */
-const MUC={run:false,stop:false};
-const muKey=m=>String(m&&m.name||'').trim().toLowerCase();
-const muFn=k=>MU_CATF[k]||(MU_SITE.includes(k)?'site-catalogue':'hisense-catalogue');
-async function muReadAll(m,say){const k=muKey(m),fn=muFn(k),rows=[],seen=new Set();let tp=1;
-  for(let p=0;p<tp;p++){if(MUC.stop)throw new Error('Stopped');say('page '+(p+1)+(p?' of '+tp:''));
-    let r;for(let t=0;t<4;t++){try{r=await SB.functions.invoke(fn,{body:MU_SITE.includes(k)?{site:k,page:p}:{page:p}})}catch(e){throw new Error((e&&e.message)||'network error')}
-      let busy=false,ra=0;if(r.error){try{const x=await r.error.context.clone().json();busy=/\(429\)/.test((x&&x.error)||'');ra=Number(x&&x.retryAfter)||0}catch(_){}}
-      if(!busy)break;if(t>=3)throw new Error('The site asked us to slow down and was left alone');for(let w=Math.min(120,Math.max(30,ra,30*(t+1)));w>0;w--){if(MUC.stop)throw new Error('Stopped');say('asked to slow down, waiting '+w+' s');await new Promise(z=>setTimeout(z,1000))}}
-    if(r.error){let t=r.error.message||'could not be read';try{const x=await r.error.context.json();if(x&&x.error)t=x.error}catch(_){}throw new Error(t)}
-    tp=Math.max(1,(r.data&&r.data.totalPages)||1);
-    for(const x of(r.data&&r.data.rows)||[]){const id=String(x.modelId).trim().toLowerCase();if(!id||seen.has(id))continue;seen.add(id);rows.push(x)}}
-  return rows}
-function muReport(res,started){const L=[],ok=res.filter(x=>!x.err),bad=res.filter(x=>x.err),dif=ok.filter(x=>x.nw.length||x.gone.length);
-  L.push('Check of the manufacturer imports, started '+started.toLocaleString('en-GB')+'. Nothing was imported or changed: this only compares each manufacturer\'s website with the models already in RepairAbility.','');
-  L.push('Checked '+res.length+' manufacturers: '+ok.length+' read, '+bad.length+' could not be read, '+dif.length+' with differences.','');
-  L.push('SUMMARY (manufacturer: in system / on website / new on website / in system but not on website)');
-  for(const x of res)L.push('- '+x.name+': '+(x.err?'COULD NOT BE READ ('+x.err+'), '+x.sys+' in system':x.sys+' / '+x.site+' / '+x.nw.length+' new / '+x.gone.length+' not on website'));
-  L.push('');
-  for(const x of dif.filter(y=>y.nw.length)){L.push('NEW MODELS: '+x.name+' ('+x.nw.length+' new)','Where to find them: the '+x.name+' website (each link is the model page'+(x.src?', read from '+x.src:'')+').');
-    for(const n of x.nw.slice(0,40))L.push('  '+n.id+(n.url?'  '+n.url:''));if(x.nw.length>40)L.push('  …and '+(x.nw.length-40)+' more');L.push('')}
-  for(const x of dif.filter(y=>y.gone.length)){L.push('IN RepairAbility BUT NOT FOUND ON THE WEBSITE: '+x.name+' ('+x.gone.length+')','  '+x.gone.slice(0,40).join(', ')+(x.gone.length>40?' …and '+(x.gone.length-40)+' more':''),'  (They may have been withdrawn, renamed, or the website did not list them.)','')}
-  if(bad.length){L.push('COULD NOT BE READ');for(const x of bad)L.push('- '+x.name+': '+x.err);L.push('')}
-  return L.join('\n')}
-async function muCheckAll(){const msg=$('#mumsg'),say=t=>{const e=$('#mumsg');if(e)e.textContent=t};
-  if(MUC.run){MUC.stop=true;say('Stopping after the current page…');return}
+/* Check all imports: starts a process on the server (function import-check) that reads every site importer in turn (never the AEG script one), compares it with the models already in the system and emails a report to the signed-in user. Nothing is imported or changed, and the page does not need to stay open. Clicking again shows progress, or restarts a stalled run. */
+async function muCheckAll(stop){const say=t=>{const e=$('#mumsg');if(e)e.textContent=t};
   if(!(typeof SB!=='undefined'&&SB)){say('Checking the imports needs the online (Supabase) version of the app.');return}
-  if(!ME||!ME.email){say('Your user has no email address saved, so the report cannot be sent.');return}
-  const slow=['vax','elica'],list=[...D.manufacturers].filter(m=>{const k=muKey(m);return MU_OK.includes(k)&&k!=='aeg'&&!isAeg(m)}).sort((a,b)=>{const sa=slow.includes(muKey(a))?1:0,sb=slow.includes(muKey(b))?1:0;return sa-sb||String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'})});
-  if(!list.length){say('There are no importers to check.');return}
-  MUC.run=true;MUC.stop=false;const started=new Date(),res=[],btn=$('#mucheck');if(btn)btn.textContent='Stop checking';
-  try{for(let i=0;i<list.length;i++){const m=list[i],k=muKey(m),pre='Checking '+(i+1)+' of '+list.length+': '+m.name+' – ';
-      if(MUC.stop)break;let sys=[];try{ML.mf.delete(m.id);sys=await mlOfMfr(m.id)}catch(e){}
-      try{const rows=await muReadAll(m,t=>say(pre+t)),have=new Set(sys.map(x=>String(x.modelId).trim().toLowerCase())),on=new Set(rows.map(x=>String(x.modelId).trim().toLowerCase()));
-        res.push({name:m.name,sys:sys.length,site:rows.length,nw:rows.filter(x=>!have.has(String(x.modelId).trim().toLowerCase())).map(x=>({id:x.modelId,url:x.website||''})),gone:sys.filter(x=>!on.has(String(x.modelId).trim().toLowerCase())).map(x=>x.modelId),src:(rows.find(x=>x.website)||{}).website?(rows.find(x=>x.website).website.match(/^https?:\/\/[^/]+/)||[''])[0]:''})}
-      catch(e){if(MUC.stop)break;res.push({name:m.name,sys:sys.length,site:0,nw:[],gone:[],err:String((e&&e.message)||e).slice(0,160)})}}
-    if(!res.length){say('Stopped before any manufacturer was checked. No email was sent.');return}
-    say('Sending the report to '+ME.email+'…');const body=muReport(res,started).slice(0,90000);
-    const r=await SB.functions.invoke('send-message',{body:{channel:'Email',to:ME.email,subject:'RepairAbility import check: '+res.filter(x=>x.nw.length).length+' manufacturers with new models ('+started.toLocaleDateString('en-GB')+')',body}});
-    say(r.error?'The check finished but the email could not be sent: '+(r.error.message||'error'):'Checked '+res.length+' of '+list.length+' manufacturers'+(MUC.stop?' (stopped early)':'')+'. The report has been emailed to '+ME.email+'.')}
-  catch(e){say('The check stopped: '+((e&&e.message)||e))}
-  finally{MUC.run=false;MUC.stop=false;const b2=$('#mucheck');if(b2)b2.textContent='Check all imports'}}
+  say(stop?'Stopping…':'Starting…');
+  const r=await SB.functions.invoke('import-check',{body:{action:stop?'stop':'start'}});
+  if(r.error){let t=r.error.message||'error';try{const x=await r.error.context.json();if(x&&x.error)t=x.error}catch(_){}say('The check could not be started: '+t);return}
+  const d=r.data||{};
+  if(stop){say(d.stopped?'The check was stopped after '+d.done+' of '+d.total+' manufacturers. No email will be sent.':(d.message||'No check is running.'));return}
+  if(d.error){say(d.error);return}
+  if(d.already)say('A check is already running on the server: '+d.done+' of '+d.total+' manufacturers done'+(d.current?' (now reading '+d.current+')':'')+(d.resumed?'. It had stalled, so it has been restarted':'')+'. The report will be emailed to '+d.email+' when it finishes. You can close this page.');
+  else say('The check is running on the server ('+d.total+' manufacturers). Nothing is imported. The report will be emailed to '+d.email+' when it finishes, which can take an hour or more. You can close this page. Click the button again to see progress.')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mupd],[data-mubk],[data-mu]');if(!b)return;e.preventDefault();
-  if(b.dataset.mupd!==undefined){V.mupd=true;render()}else if(b.dataset.mubk!==undefined){V.mupd=false;render()}else if(b.dataset.mu==='check')muCheckAll();else muRun(b.dataset.mu)},true);
+  if(b.dataset.mupd!==undefined){V.mupd=true;render()}else if(b.dataset.mubk!==undefined){V.mupd=false;render()}else if(b.dataset.mu==='check')muCheckAll(false);else if(b.dataset.mu==='checkstop')muCheckAll(true);else muRun(b.dataset.mu)},true);
 document.addEventListener('change',e=>{if(e.target.id==='muf10')V.muf10=e.target.checked;if(e.target.id==='mum'){V.mum=e.target.value;{const wn=$('#muwarn'),t=muWarn(D.manufacturers.find(x=>x.id===V.mum));if(wn){wn.textContent=t;wn.hidden=!t}}{const bt=$('#muaeg');const sm=D.manufacturers.find(x=>x.id===V.mum),ag=isAeg(sm),ne=muNoExp(sm);if(bt)bt.hidden=!ag;const ex=$('#muexp');if(ex){ex.disabled=ne;ex.hidden=muDirect(sm);ex.title=ne?'No export file is needed for this manufacturer. Use Import.':''}}const m=$('#mumsg');if(m)m.textContent=''}});
 function impLoad(file){if(!file||!IMPS)return;const rd=new FileReader();rd.onload=()=>impLoadText(rd.result,file.name);rd.readAsText(file)}
 function impLoadText(text,fname){const S=IMPS;if(!S)return;{const all=csvParse(text);if(all.length<2){toast('That file has no data rows');return}
