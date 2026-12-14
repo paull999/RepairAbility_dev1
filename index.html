@@ -214,7 +214,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 598</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 599</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1455,27 +1455,98 @@ function fitTabs(){const f=$('#frm'),pad=$('#tabpad');if(!f||!pad||!$('#dlg').op
   const cap=Math.max(300,window.innerHeight-70);if(evl){M=Math.max(M,chrome+160)}f._M=Math.min(M,cap);
   if(evl){const lh=Math.max(120,f._M-chrome);evl.style.height=lh+'px';evl.style.minHeight='';f._h.Comms=chrome+lh}
   tabRaw(cur.dataset.tabBtn);padTab(cur.dataset.tabBtn)}
-function showTab(n){const f=$('#frm');tabRaw(n);if(f._h)padTab(n);syncPT()}
+function showTab(n){const f=$('#frm');if(f&&f._wz){f._wz(n);return}tabRaw(n);if(f._h)padTab(n);syncPT()}
 window.addEventListener('resize',()=>{clearTimeout(window._ft);window._ft=setTimeout(fitTabs,150)});
 const TABTIP={};
 function jobWizard(){const f=$('#frm');if(!f)return;
-  const S=[['Appliance','Find the appliance','Search the models list first, or type the manufacturer and model ID in. The category and fuel fill in from the model.'],['Customer','Customer details','Who is the repair for, and where is the appliance?'],['Details','Job details','Which organisation is the job for, and anything the servicer should know.']];
-  f.querySelectorAll('[data-tab="Notes"]').forEach(c=>{c.dataset.tab='Details'});
+  if(document.body.classList.contains('importing'))return;
+  if(f._inv){f.removeEventListener('invalid',f._inv,true);f._inv=null}
   f.querySelectorAll('[data-vh]').forEach(h=>h.remove());const jv=f.querySelector('#jvisits');if(jv)jv.remove();
+  if(!document.getElementById('wzcss')){const st=document.createElement('style');st.id='wzcss';st.textContent='#wz .wzw{display:grid;grid-template-columns:240px 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:440px;background:var(--panel)}#wz aside{background:#1d1b3f;color:#fff;padding:20px 18px;display:flex;flex-direction:column;gap:6px}#wz aside h3{margin:6px 0 10px;font-size:21px;line-height:1.15;color:#fff}#wz aside h3 em{font-style:normal;color:#ff7a1a;display:block}#wz .rs{display:flex;gap:10px;align-items:flex-start;padding:7px 0;color:#a9a8c9;font-size:14px}#wz .rs b{flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid #5b5a86;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#a9a8c9}#wz .rs.on{color:#fff;font-weight:700}#wz .rs.on b{background:#ff7a1a;border-color:#ff7a1a;color:#fff}#wz .rs.ok b{background:#2f9e44;border-color:#2f9e44;color:#fff}#wz .rs.ok{color:#fff}#wz .rs small{display:block;font-weight:500;color:#c9c8e4;font-size:12px}#wz .rs a{color:#fff;font-size:12px;text-decoration:underline;cursor:pointer}#wz .pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;font-size:12.5px;margin-bottom:6px}#wz .pill b{color:#ff7a1a}#wz section{padding:18px 26px 8px;min-width:0}#wz .eb{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ff7a1a;font-weight:700}#wz .eb i{flex:1;height:1px;background:var(--line)}#wz .eb span{color:var(--mute);text-transform:none;letter-spacing:0;font-weight:500;font-size:13px}#wz .q{text-align:center;margin:26px 0 4px;font-size:22px;font-weight:700;color:var(--ink)}#wz .qs{text-align:center;color:var(--mute);font-size:14px;margin:0 0 18px}#wz .tiles{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:14px 0}#wz .tile{flex:0 0 150px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--ink);font:inherit;font-weight:600}#wz .tile:hover,#wz .tile:focus-visible{border-color:#ff7a1a;box-shadow:0 0 0 2px rgba(255,122,26,.25);outline:0}#wz .tile .ic{width:48px;height:48px;border-radius:10px;background:#fff1e6;display:flex;align-items:center;justify-content:center;font-size:26px}#wz .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}#wz .chip{border:1px solid var(--line);border-radius:999px;padding:8px 16px;background:var(--panel);cursor:pointer;font:inherit;font-weight:500;color:var(--ink)}#wz .chip[aria-pressed=true]{border-color:#2f9e44;background:#e9f7ec;color:#14532d}#wz .chip[aria-pressed=true]:before{content:"\\2713 ";font-weight:700}#wz .pn{max-width:560px;margin:0 auto;display:grid;gap:12px}#wz .pn label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}#wz #applFuelL{display:none!important}#wz .cov{text-align:center;font-size:13.5px;min-height:20px;margin-top:6px}#wz .sm{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;gap:10px;font-size:14px}#wz .sm span{color:var(--mute)}#wz .sm a{cursor:pointer;color:var(--acc);text-decoration:underline;font-size:13px}@media(max-width:700px){#wz .wzw{grid-template-columns:1fr}#wz aside{display:none}#wz section{padding:14px}}';document.head.appendChild(st)}
   const bar=f.querySelector('.tabs'),wz=document.createElement('div');wz.id='wz';wz.style.gridColumn='1/-1';wz.setAttribute('aria-live','polite');
   if(bar)bar.replaceWith(wz);else f.querySelector('h2').after(wz);
-  const acts=f.querySelector('.acts'),sv=acts.querySelector('button[type=submit]'),bk=acts.querySelector('#bookb');if(bk)bk.hidden=true;
-  const back=document.createElement('button');back.type='button';back.className='btn ghost';back.textContent='Back';
+  $('#dlg').style.width='min(940px,96vw)';
+  const acts=f.querySelector('.acts'),sv=acts.querySelector('button[type=submit]'),bk=acts.querySelector('#bookb');if(bk)bk.hidden=true;sv.textContent='Create job';
+  const back=document.createElement('button');back.type='button';back.className='btn ghost';back.textContent='Previous';
   const next=document.createElement('button');next.type='button';next.className='btn';next.textContent='Next';
-  sv.before(back,next);let i=0;
-  const go=n=>{i=n;tabRaw(S[n][0]);
-    wz.innerHTML='<ol style="list-style:none;margin:0 0 4px;padding:0;display:flex;gap:14px;flex-wrap:wrap">'+S.map((s,k)=>'<li style="display:flex;align-items:center;gap:6px;font-weight:600;color:'+(k===n?'var(--ink)':'var(--mute)')+'"'+(k===n?' aria-current="step"':'')+'><span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:13px;color:'+(k<=n?'#fff':'var(--mute)')+';background:'+(k<=n?'var(--acc)':'color-mix(in srgb,var(--mute) 18%,var(--panel))')+'">'+(k<n?'✓':k+1)+'</span>'+s[1]+'</li>').join('')+'</ol><p style="margin:2px 0 6px;color:var(--mute);font-size:13px">Step '+(n+1)+' of '+S.length+'. '+S[n][2]+'</p>';
-    back.hidden=n===0;next.hidden=n===S.length-1;sv.hidden=n!==S.length-1;
-    const fe=f.querySelector('[data-tab="'+S[n][0]+'"] input:not([type=hidden]):not([readonly]),[data-tab="'+S[n][0]+'"] select');if(fe&&n>0)try{fe.focus()}catch(x){}};
-  const stepOK=()=>{const cur=S[i][0];for(const c of f.querySelectorAll('[data-tab="'+cur+'"]')){const els=c.matches('input,select,textarea')?[c]:[...c.querySelectorAll('input,select,textarea')];for(const el of els){if(!el.disabled&&!el.checkValidity()){el.reportValidity();return false}}}return true};
-  next.onclick=()=>{if(stepOK())go(i+1)};back.onclick=()=>go(i-1);
-  f.addEventListener('keydown',e=>{if(e.key==='Enter'&&i<S.length-1&&e.target.tagName==='INPUT'){e.preventDefault();next.click()}});
-  f.addEventListener('invalid',e=>{const t=e.target.closest&&e.target.closest('[data-tab]');if(t){const n=S.findIndex(s=>s[0]===t.dataset.tab);if(n>=0&&n!==i)go(n)}},true);
+  sv.before(back,next);
+  /* every original field is kept (so saving, validation and booking work as before); the wizard moves them into its own panels */
+  const wrap=n=>{const e=f.elements[n];return e?(e.closest('label')||e):null};
+  const keepOut=['status','sorg','date','bookingWindow'];
+  const stage=document.createElement('div');
+  wz.innerHTML='<div class="wzw"><aside id="wzr"></aside><section id="wzs"></section></div>';
+  const rail=wz.querySelector('#wzr'),sec=wz.querySelector('#wzs');
+  const mk=(n,cls)=>{const d=document.createElement('div');d.dataset.wp=n;d.style.display='none';if(cls)d.className=cls;sec.appendChild(d);return d};
+  const hd=(q,s)=>'<h3 class="q">'+q+'</h3>'+(s?'<p class="qs">'+s+'</p>':'');
+  const P=[mk(0,'pn'),mk(1),mk(2,'pn'),mk(3),mk(4,'pn'),mk(5,'pn')];
+  const put=(p,names)=>names.forEach(n=>{const w=wrap(n);if(w){w.hidden=false;w.style.display='';p.appendChild(w)}});
+  /* step 0: postcode */
+  P[0].insertAdjacentHTML('afterbegin',hd('Please enter the customer’s postcode','We’ll check coverage before you log the job.'));
+  put(P[0],['country','postcode']);P[0].insertAdjacentHTML('beforeend','<div class="cov" id="wzcov" role="status"></div>');
+  /* step 2: make and model (the existing appliance block, minus category/sub-category/fuel which the tiles set) */
+  const ap=f.querySelector('#appl');
+  P[2].insertAdjacentHTML('afterbegin',hd('Which make and model is it?','Search the models list, or type the manufacturer, model ID and serial number in.'));
+  if(ap){ap.hidden=false;ap.style.display='';P[2].appendChild(ap);['applCat','applSub','applFuel'].forEach(id=>{const e=f.querySelector('#'+id),l=e&&e.closest('label');if(l)l.style.display='none'})}
+  /* step 4: about the customer */
+  P[4].insertAdjacentHTML('afterbegin',hd('Who is the repair for?','The customer’s contact details and the address of the appliance.'));
+  put(P[4],['custName','custEmail','custPhone','addr1','addr2','town','county']);
+  /* step 5: confirm */
+  P[5].insertAdjacentHTML('afterbegin',hd('Check and create the job','Change anything with the links, then create the job. You can book the visit once it is saved.')+'<div id="wzsum" style="display:grid;gap:8px"></div>');
+  put(P[5],['org','title','extRef','jobno','notes']);
+  /* anything left over stays hidden but in the form so it is still saved */
+  f.querySelectorAll('[data-tab]').forEach(c=>{if(!c.closest('#wz')&&!c.matches('.acts'))c.hidden=true});
+  const RAIL=['Your appliance','Make & model','The fault','About you','Confirm & book'];
+  const st={i:0,ap:'cat',sym:[],detail:'',tEdited:false,nEdited:false};
+  const val=n=>{const e=f.elements[n];return e?String(e.value||'').trim():''};
+  const ICON=n=>{n=String(n).toLowerCase();return/cook|oven|hob|range/.test(n)?'🍳':/laundry|wash|dryer|tumble/.test(n)?'🧺':/fridge|refriger|freez|cool/.test(n)?'❄️':/dish/.test(n)?'🍽️':/coffee/.test(n)?'☕':/floor|vacuum|clean/.test(n)?'🧹':/tv|televis/.test(n)?'📺':/hood|extract/.test(n)?'🌬️':/micro/.test(n)?'📦':/heat|fire/.test(n)?'🔥':/gas/.test(n)?'🔥':/elec/.test(n)?'⚡':/dual/.test(n)?'🔌':'⚙️'};
+  const SYM=c=>{c=String(c||'').toLowerCase();return/cook|oven|hob|range/.test(c)?['Not heating up','Not hot enough','Fan not working','Door or seal','Light out','Burning smell','Error code','Not turning on']:/laundry|wash|dryer|tumble/.test(c)?['Not draining','Not spinning','Leaking','Won’t start','Door won’t open','Noisy','Not heating','Error code']:/fridge|refriger|freez/.test(c)?['Not cooling','Freezing up','Leaking water','Noisy','Ice build-up','Light out','Door seal','Error code']:/dish/.test(c)?['Not draining','Not cleaning','Leaking','Won’t start','Not drying','Door or latch','Noisy','Error code']:/coffee/.test(c)?['Not heating','Leaking','No pressure','Grinder problem','Milk frother','Error code','Won’t turn on']:/floor|vacuum|robot/.test(c)?['Not charging','Weak suction','Won’t start','Noisy','Brush not turning','Fault light','Battery']:['Won’t turn on','Not working properly','Noisy','Leaking','Error code','Burning smell']};
+  const cat=()=>val('applCat'),sub=()=>val('applSub'),fuel=()=>val('applFuel');
+  const subs=c=>{const o=document.createElement('select');o.innerHTML=applSubOpts(c,'');return[...o.options].filter(x=>x.value).map(x=>x.value)};
+  const applTxt=()=>{const a=((fuel()?fuel()+' ':'')+(sub()||cat())).trim();return a?a.charAt(0).toUpperCase()+a.slice(1).toLowerCase().replace(/^(\S+)/,m=>m):''};
+  const faultTxt=()=>st.sym.join(', ');
+  const mdlTxt=()=>[val('applMfrText'),val('applModelText')].filter(Boolean).join(' ');
+  const setSel=(id,v)=>{const e=f.querySelector('#'+id);if(!e)return;e.value=v;if(e.value!==v)e.innerHTML=(id==='applCat'?applCatOpts(v):'')||e.innerHTML;e.dispatchEvent(new Event('change',{bubbles:true}))};
+  const tiles=(list,fn)=>'<div class="tiles">'+list.map((n,k)=>'<button type="button" class="tile" data-t="'+k+'"><span class="ic" aria-hidden="true">'+ICON(n)+'</span><span>'+esc(n)+'</span></button>').join('')+'</div>';
+  const covTxt=()=>{const c=$('#wzcov');if(!c)return;const pc=val('postcode'),co=val('country')||'GB',d=pcOut(pc,co);if(!pcParse(d)){c.textContent='';return}const rs=(sysCovRec().pcRanges||[]);if(!rs.length){c.textContent='';return}if(pcCovers(rs,d)){c.style.color='#14532d';c.textContent='✓ This postcode is in our coverage area.'}else{c.style.color='#8a4b00';c.textContent='This postcode is outside the system coverage area. You can still log the job.'}};
+  const draw=()=>{
+    const n=st.i;
+    P.forEach((p,k)=>{p.style.display=k===n?'':'none'});
+    /* rail */
+    const pcv=val('postcode');
+    const sums=[applTxt(),mdlTxt(),faultTxt()||'Not sure',val('custName'),''];
+    rail.innerHTML='<h3>Log a job <em>in minutes.</em></h3>'+(pcv&&n>0?'<div class="pill">Postcode <b>'+esc(pcv.toUpperCase())+'</b></div>':'')+RAIL.map((r,k)=>{const s=k+1,cls=s===n?'on':s<n?'ok':'';return'<div class="rs '+cls+'"><b aria-hidden="true">'+(s<n?'✓':s)+'</b><div>'+r+(s<n&&sums[k]?'<small>'+esc(sums[k])+'</small><a data-wzgo="'+s+'">Change</a>':'')+'</div></div>'}).join('');
+    /* header + content */
+    let h=sec.querySelector('.eb');if(!h){h=document.createElement('div');h.className='eb';sec.prepend(h)}
+    h.innerHTML=n===0?'Getting started<i></i>':'Step '+n+' of 5<i></i><span>'+RAIL[n-1]+'</span>';
+    if(n===1){const p=P[1];
+      if(st.ap==='cat'){const L=applCatNames();p.innerHTML=hd('Please select the appliance','')+tiles(L);p.querySelectorAll('.tile').forEach((b,k)=>b.onclick=()=>{setSel('applCat',L[k]);setSel('applSub','');setSel('applFuel','');const s=subs(L[k]);st.ap=s.length?'sub':(fuelNeeded(L[k],'')?'fuel':'');if(st.ap)draw();else go(2)})}
+      else if(st.ap==='sub'){const L=subs(cat());p.innerHTML=hd('And what type of '+esc(cat().toLowerCase())+'?','')+tiles(L);p.querySelectorAll('.tile').forEach((b,k)=>b.onclick=()=>{setSel('applSub',L[k]);if(fuelNeeded(cat(),L[k])){st.ap='fuel';draw()}else go(2)})}
+      else{const L=FUELS;p.innerHTML=hd('Please select the fuel type','')+tiles(L);p.querySelectorAll('.tile').forEach((b,k)=>b.onclick=()=>{setSel('applFuel',L[k]);go(2)})}}
+    if(n===3){const p=P[3],L=SYM(cat());p.innerHTML=hd('What’s wrong with the appliance?','Tap anything that sounds right – the engineer diagnoses it fully on the day.')+'<div class="chips">'+L.map(x=>'<button type="button" class="chip" aria-pressed="'+st.sym.includes(x)+'" data-c="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div><div class="pn"><label>Anything else that might help?<textarea class="in" id="wzdet" rows="3" placeholder="e.g. it started last week, there’s water on the floor">'+esc(st.detail)+'</textarea></label></div>';
+      p.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const x=b.dataset.c;st.sym=st.sym.includes(x)?st.sym.filter(y=>y!==x):[...st.sym,x];b.setAttribute('aria-pressed',String(st.sym.includes(x)));fixNext()});
+      p.querySelector('#wzdet').oninput=e=>{st.detail=e.target.value;fixNext()}}
+    if(n===5){const T=[['Postcode',pcv.toUpperCase(),0],['Appliance',applTxt(),1],['Make and model',mdlTxt()+(val('serial')?' (serial '+val('serial')+')':''),2],['Fault',faultTxt()+(st.detail?(faultTxt()?'. ':'')+st.detail:'')||'Not sure',3],['Customer',[val('custName'),val('custPhone')].filter(Boolean).join(', '),4]];
+      $('#wzsum').innerHTML=T.map(t=>'<div class="sm"><div><span>'+t[0]+'</span><br>'+esc(t[1]||'—')+'</div><a data-wzgo="'+t[2]+'">Change</a></div>').join('')}
+    fixNext();covTxt()};
+  const fixNext=()=>{const n=st.i;back.hidden=n===0;next.hidden=n===5||n===1;sv.hidden=n!==5;next.textContent=n===3&&!st.sym.length&&!st.detail.trim()?'I’m not sure':'Next'};
+  const go=n=>{
+    if(n===1&&st.i!==1&&!(st.i===0)&&false){}
+    if(n===3&&st.i===2){const e=f.elements.applMfrText;}
+    if(n===5){const tt=f.elements.title;if(tt&&!st.tEdited){const base=[applTxt(),val('applMfrText')].filter(Boolean).join(' – ');tt.value=(base+(st.sym.length?' – '+st.sym.slice(0,2).join(', '):'')).slice(0,120)||tt.value}
+      const nt=f.elements.notes;if(nt&&!st.nEdited){const l=[];if(st.sym.length)l.push('Reported fault: '+st.sym.join(', '));if(st.detail.trim())l.push(st.detail.trim());nt.value=l.join('\n')}}
+    st.i=n;if(n===1&&st.ap==='')st.ap='cat';if(n===1&&(cat()===''))st.ap='cat';draw();
+    const fe=P[n].querySelector('input:not([type=hidden]):not([readonly]),select,textarea');if(fe&&n!==1&&n!==3)try{fe.focus()}catch(x){}};
+  const stepOK=()=>{const p=P[st.i];for(const el of p.querySelectorAll('input,select,textarea')){if(!el.disabled&&el.offsetParent!==null&&!el.checkValidity()){el.reportValidity();return false}}if(st.i===0&&!val('postcode')){f.elements.postcode.reportValidity();return false}return true};
+  next.onclick=()=>{if(!stepOK())return;go(st.i===0?1:st.i+1)};
+  back.onclick=()=>{if(st.i===1){if(st.ap==='fuel'&&subs(cat()).length){st.ap='sub';draw();return}if(st.ap==='sub'||st.ap==='fuel'){st.ap='cat';draw();return}go(0);return}if(st.i===2){st.ap=fuelNeeded(cat(),sub())&&fuel()?'fuel':subs(cat()).length?'sub':'cat';go(1);return}go(st.i-1)};
+  f.addEventListener('keydown',e=>{if(e.key==='Enter'&&st.i<5&&e.target.tagName==='INPUT'&&!e.target.list){e.preventDefault();if(!next.hidden)next.click()}});
+  wz.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-wzgo]');if(a){e.preventDefault();const t=+a.dataset.wzgo;if(t===1)st.ap='cat';go(t)}});
+  f.addEventListener('input',e=>{if(e.target.name==='title')st.tEdited=true;if(e.target.name==='notes')st.nEdited=true;if(e.target.name==='postcode'||e.target.name==='country')covTxt()},true);
+  f.addEventListener('change',e=>{if(e.target.name==='country')covTxt()});
+  /* a field that fails when the job is created takes you back to its step */
+  f.addEventListener('invalid',e=>{const p=e.target.closest&&e.target.closest('[data-wp]');if(p){const n=+p.dataset.wp;if(n!==st.i){const el=e.target;go(n);setTimeout(()=>{try{el.reportValidity()}catch(x){}},50)}}},true);
+  /* the save routine asks for a tab by name when a field fails (for example a bad postcode): show the matching step instead */
+  f._wz=name=>go(({Customer:0,Appliance:2,Details:5,Notes:5})[name]??5);
   go(0)}
 function setupTabs(t){const f=$('#frm'),names=Object.keys(t),map={};names.forEach(n=>t[n].forEach(k=>{map[k]=n}));
   [...f.children].forEach(c=>{const el=c.matches&&c.matches('[name]')?c:c.querySelector('[name]'),key=el?el.name:(c.id||c.dataset.k);if(key&&map[key])c.dataset.tab=map[key]});
