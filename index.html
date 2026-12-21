@@ -215,7 +215,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 611</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 612</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1319,7 +1319,7 @@ function acCanon(o){let c=acN(o.category),s=acN(o.subcategory),fuel=acN(o.fuel);
     if(/hood/.test(q)||(/extract/.test(q)&&!/hob/.test(q)))s='Hoods';else if(/hob/.test(q))s='Hobs';else if(/cooker|range/.test(q))s='Cookers';else if(/microwave/.test(q))s='Microwaves';else if(/warming/.test(q))s='Warming drawers';else if(/oven/.test(q))s='Ovens';
     if(!fuel)fuel=/dual/.test(q)?'Dual fuel':/\bgas\b/.test(q)?'Gas':/induction/.test(q)?'Induction':/ceramic/.test(q)?'Ceramic':/electric/.test(q)?'Electric':'';
     if(s==='Hobs'&&/dual[- ]fuel cooker/i.test(tx))s='Cookers';
-    if(!fuel&&(s==='Hobs'||s==='Cookers'||s==='Ovens'))fuel=acFuel(s,o);
+    if(!fuel&&(s==='Hobs'||s==='Cookers'||s==='Ovens'))fuel=acFuel(s,o)||(/^cooking$/i.test(c)?'Electric':'');
   }else if(lc==='dishwashers'){const f=/semi/.test(q)?['','Integrated']:AC_FIT.find(x=>x[0].test(q));if(f&&f[1]==='Integrated')o.install='Integrated';else if(f&&f[1]==='Freestanding'&&!o.install)o.install='Freestanding';s=''}
   else if(AC_FITCATS.includes(lc)&&c!=='Laundry'&&c!=='Refrigeration'){const f=AC_FIT.find(x=>x[0].test(q));s=f?f[1]:''}
   else if(lc==='floorcare'&&/robot/.test(q))s='Robot';
