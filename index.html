@@ -29,6 +29,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 aside{--side:#3d1f6b;--side-ink:#d4c2ee;--brand:#c9a6ff;--brand-ink:#2a1250;background:var(--side);color:var(--side-ink);padding:22px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+@media(min-width:821px){aside{overflow:hidden}aside>nav{flex:1 1 auto;min-height:0;overflow-y:auto}aside>.side-foot{flex-shrink:0}#who{margin-top:0!important}}
 .brand{font-weight:800;font-size:23px;letter-spacing:-.03em;color:#fff;padding:0 10px 18px;display:flex;align-items:center;gap:9px;--mkl:#fff;--mks:var(--side)}
 .brand i{font-style:normal;color:var(--brand)}
 body.mob{overflow-x:hidden}
@@ -214,7 +215,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 610</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 611</span></div>
 </aside>
 <main id="main"></main>
 </div>
