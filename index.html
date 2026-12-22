@@ -215,7 +215,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 616</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 617</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -969,8 +969,8 @@ function logHist(){}
 function logCreated(){}
 const FU_COPY=['title','extRef','org','custName','custEmail','custPhone','addr1','addr2','town','county','country','postcode','notes','applMfr','applModel','applMfrText','applModelText','applCat','applSub','applFuel','serial','applMail'];
 let FUBUSY=false;
-const NEXTV_MSG='Saving this visit as Closed Incomplete will create the next visit for this job, ready to be booked. Do you want to save it as Closed Incomplete?';
-function nextVisit(j){if(!j)return null;const no=(latestVisit(j)?+latestVisit(j).visitNo||0:0)+1;const v={id:uid(),visitNo:no,created:new Date().toISOString(),by:'',sorg:'',date:'',bookingWindow:'',status:'Revisit',note:''};try{v.by=(ME&&ME.name)||''}catch(e){}(j.visits=j.visits||[]).push(v);pullVisit(j);return v}
+const NEXTV_MSG='Saving this visit as Closed Incomplete will create the next visit for this job, assigned back to the same servicer and ready for them to book. Do you want to save it as Closed Incomplete?';
+function nextVisit(j){if(!j)return null;const no=(latestVisit(j)?+latestVisit(j).visitNo||0:0)+1;const prevV=latestVisit(j);const v={id:uid(),visitNo:no,created:new Date().toISOString(),by:'',sorg:(prevV&&prevV.sorg)||'',date:'',bookingWindow:'',status:'Revisit',note:''};try{v.by=(ME&&ME.name)||''}catch(e){}(j.visits=j.visits||[]).push(v);pullVisit(j);return v}
 async function makeFollowUp(j){
   if(!j||j.status!=='Closed Incomplete'||FUBUSY)return;
   FUBUSY=true;try{
@@ -1019,7 +1019,8 @@ function openEventQuick(jid,lab,eid){const j=D.jobs.find(x=>x.id===jid);if(!j)re
   $('#evd').showModal()}
 function visitErr(j,ex,nv){
   const er=[],closed=['Closed Complete','Closed Incomplete','Invoiced'].includes(nv.status);
-  if((nv.status==='New'||nv.status==='Revisit')&&(nv.sorg||nv.date||nv.bookingWindow))er.push('A visit with a status of '+nv.status+' cannot have an assigned servicer, scheduled date or booking window. Set the status to Booked, or clear them.');
+  if(nv.status==='New'&&(nv.sorg||nv.date||nv.bookingWindow))er.push('A visit with a status of New cannot have an assigned servicer, scheduled date or booking window. Set the status to Booked, or clear them.');
+  if(nv.status==='Revisit'&&(nv.date||nv.bookingWindow))er.push('A visit with a status of Revisit cannot have a scheduled date or booking window. Book it to set them (the status then becomes Booked).');
   if(['Booked','Enroute','Onsite'].includes(nv.status)&&!nv.sorg)er.push('Choose an assigned servicer for a '+nv.status+' visit. Book the visit first.');
   if(nv.status==='Closed Complete'&&(!ex||ex.status!=='Closed Complete')&&hasOrdered(j))er.push(ORD_MSG.replace('The job cannot','The visit cannot'));
   const te=timesErr(k=>nv[k]||'');if(te)er.push(te);
