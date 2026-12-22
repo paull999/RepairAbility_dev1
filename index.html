@@ -215,7 +215,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 615</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 616</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1482,6 +1482,7 @@ function jobWizard(){const f=$('#frm');if(!f)return;
   const put=(p,names)=>names.forEach(n=>{const w=wrap(n);if(w){w.hidden=false;w.style.display='';p.appendChild(w)}});
   P.pc.insertAdjacentHTML('afterbegin',hd('Please enter the customer’s postcode','We’ll check coverage before you log the job.'));
   put(P.pc,['country','postcode']);P.pc.insertAdjacentHTML('beforeend','<div class="cov" id="wzcov" role="status"></div>');
+  P.pc.insertAdjacentHTML('beforeend','<details class="qs2" id="wzqk" style="margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">Quick start: describe it, speak it or add photos</summary><p class="qs" style="margin:8px 0">Type or say what the caller told you, and/or add a photo of the rating plate or the fault. We will fill in the job for you to check. Nothing is saved until you press Create job.</p><textarea class="in" id="wzqt" rows="4" placeholder="e.g. Mrs Patel, 12 High St, Leeds LS1 4AB, 07700 900123. Bosch washing machine not draining, water left in the drum." style="width:100%"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><button type="button" class="btn ghost" id="wzqm">🎤 Speak</button><label class="btn ghost" style="cursor:pointer;margin:0">📷 Add photos<input type="file" id="wzqf" accept="image/*" multiple hidden></label><button type="button" class="btn" id="wzqg">Fill in the job</button><span id="wzqs" role="status" style="color:var(--mute);font-size:13px"></span></div><div id="wzqi" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div></details>');
   /* the existing appliance block stays in the form (hidden) so the manufacturer, model and serial fields still save and validate */
   const ap=f.querySelector('#appl');
   const hold=document.createElement('div');hold.dataset.wp='mfr';hold.style.display='none';if(ap){ap.hidden=false;ap.style.display='';hold.appendChild(ap)}wz.appendChild(hold);
@@ -1511,7 +1512,7 @@ function jobWizard(){const f=$('#frm');if(!f)return;
   const GROUPS=()=>[['Category',['cat'],()=>cat()],['Sub-category',['sub','fuel'],()=>[sub(),fuel()].filter(Boolean).join(', ')],['Manufacturer',['mfr'],()=>val('applMfrText')],['Model',['mdl'],()=>val('applModelText')||(st.nm?'No match':'')],['The fault',['fault'],()=>faultTxt()||'Not sure'],['About you',['you'],()=>val('custName')],['Confirm',['ok'],()=>'']].filter(g=>!(g[1][0]==='sub'&&!subs(cat()).length));
   let tk=0,tm=0;
   const drawMdl=()=>{const p=P.mdl,m=mfrRec();
-    p.innerHTML=hd('Which model is it?','Search by model ID, EAN or description. If it is not in the list, type what you know and press NO MATCH.')+'<div class="sm"><div><span>Manufacturer</span> <b>'+esc(val('applMfrText'))+'</b></div><a data-wzgo="mfr">Change</a></div><input class="in" type="search" id="wzq" style="margin-top:8px" placeholder="Model ID, EAN or description…" autocomplete="off" aria-label="Search models" value="'+esc(val('applModelText'))+'"><div class="mres" id="wzres"></div><p class="qs" id="wzcnt" style="margin:0"></p><div class="nmr"><button type="button" class="btn ghost" id="wznm">NO MATCH</button><small>Nothing fits? Type the model ID in the box if you have it, then press NO MATCH. We will log the category, sub-category, manufacturer and model ID.</small></div>';
+    p.innerHTML=hd('Which model is it?','Search by model ID, EAN or description. If it is not in the list, type what you know and carry on.')+'<div class="sm"><div><span>Manufacturer</span> <b>'+esc(val('applMfrText'))+'</b></div><a data-wzgo="mfr">Change</a></div><input class="in" type="search" id="wzq" style="margin-top:8px" placeholder="Model ID, EAN or description…" autocomplete="off" aria-label="Search models" value="'+esc(val('applModelText'))+'"><div class="mres" id="wzres"></div><p class="qs" id="wzcnt" style="margin:0"></p><div class="nmr"><button type="button" class="btn ghost" id="wznm">Can’t find it? Continue anyway</button><small>Type the model ID if you have it. We will log the make, model and serial number as given, and check them against our list later.</small></div>';
     const q=p.querySelector('#wzq'),res=p.querySelector('#wzres'),cnt=p.querySelector('#wzcnt');
     const pick=x=>{st.nm=false;setText('applModelText',x.modelId);go('fault')};
     p.querySelector('#wznm').onclick=()=>{st.nm=true;setText('applModelText',q.value.trim());go('fault')};
@@ -1523,8 +1524,45 @@ function jobWizard(){const f=$('#frm');if(!f)return;
         if(!r.total&&cat()){r=await mlRpc({q:t,mfr:m.id,lim:50});if(my!==tk)return;note='Outside '+(sub()||cat())+': '}
         show(r.rows,r.total,note)}catch(e){if(my===tk){cnt.textContent='The models could not be searched. Check the connection and try again.'}}};
     q.oninput=()=>{clearTimeout(tm);tm=setTimeout(run,250)};
-    q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=res.querySelector('.mrow');if(b)b.click()}};
+    q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=res.querySelector('.mrow');if(b)b.click();else if(q.value.trim())p.querySelector('#wznm').click()}};
     run();setTimeout(()=>{try{q.focus()}catch(x){}},30)};
+  /* ---- quick start / rating plate: photos and text are read on the server and come back as a DRAFT the person checks ---- */
+  st.imgs=[];st.draft=null;
+  const shrink=file=>new Promise((ok,no)=>{const fr=new FileReader();fr.onerror=()=>no(new Error('Could not read the photo'));fr.onload=()=>{const im=new Image();im.onerror=()=>no(new Error('That file is not a picture'));im.onload=()=>{const m=1600,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};im.src=fr.result};fr.readAsDataURL(file)});
+  const assist=async body=>{const r=await SB.functions.invoke('job-assist',{body:{...body,cats:applCatNames(),mfrs:D.manufacturers.map(m=>m&&m.name).filter(Boolean)}});
+    if(r.error){let m='';try{const j=await r.error.context.json();m=j.message||j.error||''}catch(x){}throw new Error(m||'The photo or text could not be read just now. You can carry on by hand.')}
+    if(!r.data||!r.data.draft)throw new Error((r.data&&(r.data.message||r.data.error))||'Nothing could be read');return r.data.draft};
+  const setN=(n,v)=>{const e=f.elements[n];if(e&&v){e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}};
+  const ci=(a,v)=>{v=String(v||'').trim().toLowerCase();return v?a.find(x=>String(x).trim().toLowerCase()===v):''};
+  const applyDraft=async(d,only)=>{
+    const U=Array.isArray(d.unsure)?d.unsure.slice():[];
+    if(!only){setN('postcode',d.postcode);setN('custName',d.customer_name);setN('custPhone',d.phone);setN('custEmail',d.email);setN('addr1',d.address_line1);setN('addr2',d.address_line2);setN('town',d.town);setN('county',d.county);
+      const c=ci(applCatNames(),d.category);if(c&&cat()!==c){setSel('applCat',c);setSel('applSub','');setSel('applFuel','')}
+      const sb=cat()?ci(subs(cat()),d.subcategory):'';if(sb)setSel('applSub',sb);const fu=ci(FUELS,d.fuel);if(fu&&fuelNeeded(cat(),sub()))setSel('applFuel',fu);
+      const sy=(Array.isArray(d.symptoms)?d.symptoms:[]).map(String).filter(Boolean);if(sy.length)st.sym=sy;
+      const dt=[d.fault_detail,d.notes].map(x=>String(x||'').trim()).filter(Boolean).join('\n');if(dt)st.detail=dt}
+    if(d.make){const m=applMfrOf(d.make);setText('applMfrText',m?m.name:String(d.make))}
+    if(d.model){setText('applModelText',String(d.model));let found=false;const m=applMfrOf(d.make||val('applMfrText'));if(m){try{found=!!(await mlFind(m.id,d.model))}catch(x){}}st.nm=!found}
+    if(d.serial)setText('applSerial',String(d.serial));
+    st.draft={unsure:U,from:only?'the rating plate':'what you gave us'}};
+  const quickStatus=t=>{const s=P.pc.querySelector('#wzqs');if(s)s.textContent=t||''};
+  const drawImgs=()=>{const w=P.pc.querySelector('#wzqi');if(!w)return;w.innerHTML=st.imgs.map((u,i)=>'<span style="position:relative"><img src="'+u+'" alt="Photo '+(i+1)+'" style="height:56px;border-radius:6px;border:1px solid var(--line)"><button type="button" data-rm="'+i+'" aria-label="Remove photo" style="position:absolute;top:-6px;right:-6px;border-radius:50%;border:1px solid var(--line);background:#fff;width:20px;height:20px;line-height:16px;cursor:pointer;padding:0">×</button></span>').join('');w.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{st.imgs.splice(+b.dataset.rm,1);drawImgs()})};
+  const addFiles=async files=>{quickStatus('Preparing photos…');try{for(const fl of [...files].slice(0,4-st.imgs.length))st.imgs.push(await shrink(fl));drawImgs();quickStatus(st.imgs.length+' photo'+(st.imgs.length===1?'':'s')+' added.')}catch(e){quickStatus(e.message)}};
+  P.pc.querySelector('#wzqf').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+  {const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mb=P.pc.querySelector('#wzqm');
+    if(!SR)mb.style.display='none';else{let rec=null;mb.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang='en-GB';rec.continuous=true;rec.interimResults=false;const ta=P.pc.querySelector('#wzqt');
+      rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)ta.value=(ta.value?ta.value.replace(/\s*$/,' '):'')+ev.results[i][0].transcript.trim()};
+      rec.onend=()=>{rec=null;mb.textContent='🎤 Speak';quickStatus('')};rec.onerror=()=>{quickStatus('The microphone could not be used.')};
+      try{rec.start();mb.textContent='⏹ Stop';quickStatus('Listening…')}catch(x){rec=null}}}}
+  P.pc.querySelector('#wzqg').onclick=async()=>{const t=P.pc.querySelector('#wzqt').value.trim();if(!t&&!st.imgs.length){quickStatus('Type or say something, or add a photo, first.');return}
+    const b=P.pc.querySelector('#wzqg');b.disabled=true;quickStatus('Reading…');
+    try{const d=await assist({text:t,images:st.imgs});await applyDraft(d,false);quickStatus('');b.disabled=false;go('ok')}catch(e){b.disabled=false;quickStatus(e.message)}};
+  /* the rating plate button on the manufacturer and model steps */
+  const plateBtn=(p,after)=>{const w=document.createElement('div');w.style.cssText='margin:6px 0';w.innerHTML='<label class="btn ghost" style="cursor:pointer;margin:0">📷 Read the rating plate from a photo<input type="file" accept="image/*" capture="environment" hidden></label> <span class="qs" style="margin:0 0 0 8px" role="status"></span>';
+    const inp=w.querySelector('input'),sp=w.querySelector('span');inp.onchange=async()=>{const fl=inp.files[0];inp.value='';if(!fl)return;sp.textContent='Reading the plate…';
+      try{const d=await assist({images:[await shrink(fl)]});if(!d.make&&!d.model&&!d.serial){sp.textContent='We could not find a make, model or serial number on that photo. Try again closer, or type them in.';return}
+        await applyDraft({make:d.make,model:d.model,serial:d.serial,unsure:d.unsure},true);sp.textContent='';go('mdl')}catch(e){sp.textContent=e.message}};
+    p.querySelector('.q')?p.querySelector('.q').after(w):p.prepend(w)};
   const draw=()=>{
     const k=st.k;
     ORDER.forEach(x=>{P[x].style.display=x===k?((x==='mdl'||x==='mfr')?'flex':''):'none'});
@@ -1543,13 +1581,14 @@ function jobWizard(){const f=$('#frm');if(!f)return;
       const go2=()=>{const t=P.mfr.querySelector('#wzmo').value.trim();if(!t)return;const m=applMfrOf(t);setM(m?m.name:t)};
       P.mfr.querySelector('#wzmg').onclick=go2;P.mfr.querySelector('#wzmo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go2()}};
       setTimeout(()=>{try{mq.focus()}catch(x){}},30)}
-    if(k==='mdl')drawMdl();
+    if(k==='mfr')plateBtn(P.mfr);
+    if(k==='mdl'){drawMdl();plateBtn(P.mdl)}
     if(k==='fault'){const p=P.fault,A=SYM(cat());p.innerHTML=hd('What’s wrong with the appliance?','Tap anything that sounds right – the engineer diagnoses it fully on the day.')+'<div class="chips">'+A.map(x=>'<button type="button" class="chip" aria-pressed="'+st.sym.includes(x)+'" data-c="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div><div class="pn two"><label class="full" style="grid-column:1/-1">Anything else that might help?<textarea class="in" id="wzdet" rows="2" placeholder="e.g. it started last week, there’s water on the floor">'+esc(st.detail)+'</textarea></label><span id="wzser"></span></div>';
       if(serL){serL.style.display='';p.querySelector('#wzser').replaceWith(serL)}
       p.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const x=b.dataset.c;st.sym=st.sym.includes(x)?st.sym.filter(y=>y!==x):[...st.sym,x];b.setAttribute('aria-pressed',String(st.sym.includes(x)));fixNext()});
       p.querySelector('#wzdet').oninput=e=>{st.detail=e.target.value;fixNext()}}
     if(k==='ok'){const T=[['Postcode',pcv.toUpperCase(),'pc'],['Appliance',applTxt(),'cat'],['Manufacturer',val('applMfrText'),'mfr'],['Model',val('applModelText')||(st.nm?'No match':''),'mdl'],['Fault',faultTxt()+(st.detail?(faultTxt()?'. ':'')+st.detail:'')||'Not sure','fault'],['Customer',[val('custName'),val('custPhone')].filter(Boolean).join(', '),'you']];
-      $('#wzsum').innerHTML=T.map(t=>'<div class="sm"><div><span>'+t[0]+'</span><br>'+esc(t[1]||'—')+'</div><a data-wzgo="'+t[2]+'">Change</a></div>').join('')}
+      $('#wzsum').innerHTML=(st.draft?'<div class="sm" style="grid-column:1/-1;background:#fff8e6;border-color:#f0d9a0"><div><b>Filled in from '+esc(st.draft.from)+'.</b> Please check every line before you create the job.'+(st.draft.unsure.length?' Not sure about: '+esc(st.draft.unsure.join(', '))+'.':'')+'</div></div>':'')+T.map(t=>'<div class="sm"><div><span>'+t[0]+'</span><br>'+esc(t[1]||'—')+'</div><a data-wzgo="'+t[2]+'">Change</a></div>').join('')}
     fixNext();covTxt()};
   const fixNext=()=>{const k=st.k;back.hidden=k==='pc';next.hidden=['cat','sub','fuel','mfr','mdl','ok'].includes(k);sv.hidden=k!=='ok';next.textContent=k==='fault'&&!st.sym.length&&!st.detail.trim()?'I’m not sure':'Next'};
   const go=k=>{
