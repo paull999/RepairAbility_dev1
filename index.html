@@ -215,7 +215,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 623</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 624</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -405,6 +405,8 @@ const AEG_JS="/* RepairAbility: AEG UK range export.\n   HOW TO USE: open https:
 const MU_CATF={stoves:'site-catalogue-stoves',belling:'site-catalogue-belling',baumatic:'site-catalogue-baumatic',asko:'site-catalogue-x',breville:'site-catalogue-y',teknix:'site-catalogue-y',midea:'site-catalogue-z',"de'longhi":'site-catalogue-v',karcher:'site-catalogue-u',polti:'site-catalogue-w',ninja:'site-catalogue-s',tower:'site-catalogue-t',bush:'site-catalogue-bush',kenwood:'site-catalogue-kw',aga:'aga-catalogue',ikea:'site-catalogue-r',statesman:'site-catalogue-r',pifco:'site-catalogue-r',dualit:'site-catalogue-r',lakeland:'site-catalogue-r',yeedi:'site-catalogue-r',proscenic:'site-catalogue-r',lefant:'site-catalogue-r',kitchenaid:'site-catalogue-r',magimix:'site-catalogue-r',krups:'site-catalogue-r',igenix:'site-catalogue-shop',ewbank:'site-catalogue-shop',haden:'site-catalogue-shop',beldray:'site-catalogue-bel',switchbot:'site-catalogue-n',narwal:'site-catalogue-n',irobot:'site-catalogue-q',tapo:'site-catalogue-q',xiaomi:'site-catalogue-q',amica:'amica-catalogue',montpellier:'site-catalogue-b',caple:'site-catalogue-b',cda:'site-catalogue-b',cata:'site-catalogue-b',elica:'site-catalogue-o',leisure:'site-catalogue-c',blomberg:'site-catalogue-c',grundig:'site-catalogue-d',flavel:'site-catalogue-d',whirlpool:'site-catalogue-d',teka:'site-catalogue-e','new world':'site-catalogue-f',newworld:'site-catalogue-f',electriq:'site-catalogue-f',fridgemaster:'site-catalogue-f',cookology:'site-catalogue-i',samsung:'site-catalogue-i',panasonic:'site-catalogue-i',shark:'site-catalogue-j',rangemaster:'site-catalogue-j',falcon:'site-catalogue-j',falmec:'site-catalogue-j','la cornue':'site-catalogue-j',hoover:'site-catalogue-k','fisher & paykel':'site-catalogue-l',franke:'site-catalogue-l',faber:'site-catalogue-l',novy:'site-catalogue-l','morphy richards':'site-catalogue-k',gtech:'site-catalogue-m',sebo:'site-catalogue-m',roborock:'site-catalogue-n',vax:'site-catalogue-p',eufy:'site-catalogue-n',dreame:'site-catalogue-n',haier:'site-catalogue-i',sharp:'site-catalogue-i',bosch:'site-catalogue-g',siemens:'site-catalogue-g',neff:'site-catalogue-g',gaggenau:'site-catalogue-g',electrolux:'site-catalogue-g',bertazzoni:'site-catalogue-g','cooke & lewis':'site-catalogue-h',lg:'site-catalogue-h',sage:'site-catalogue-sage',swan:'site-catalogue-swan'};
 const isAeg=m=>String(m&&m.name||'').trim().toLowerCase()==='aeg';
 const muDocs=x=>{const o=[],seen=new Set(),add=(n,u)=>{u=String(u||'').trim();if(!/^https:\/\//i.test(u))return;const k=u.split('?')[0];if(seen.has(k))return;seen.add(k);o.push((n?String(n).replace(/[|:]+/g,' ').trim()+'::':'')+u)};add('',x.manual);(Array.isArray(x.files)?x.files:[]).forEach(f=>add(f&&f.name,f&&f.url));return o.slice(0,8).join(' || ')};
+/* irons are never imported (steam generators and garment steamers are not irons) */
+const muIron=x=>{const c=String((x&&x.category)||''),s=String((x&&x.subcategory)||''),d=String((x&&x.description)||'');return /^irons?$/i.test(s.trim())||(/ironing/i.test(c)&&/\birons?\b/i.test(d)&&!/steam generator|garment steamer|clothes steamer|ironing board/i.test(d))};
 const MU_HEAD=['Model ID','EAN','Manufacturer','Category','Subcategory','Description','Notes','Weight (kg)','Height (mm)','Width (mm)','Depth (mm)','Installation','Manufacturer website link for this model','Instruction manual link','Picture links','Document links'];
 function modelUpdView(){const ms=[...D.manufacturers].sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));
   return`<header class="top" style="margin-top:28px"><h2 style="margin:0 auto 0 0;font-size:18px">Update models from a manufacturer</h2><button class="btn ghost" data-mubk>Back to models</button></header>
@@ -439,7 +441,7 @@ async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)ms
       if(gone())return;
       if(r.error){let t=r.error.message||'The '+m.name+' range could not be read';try{const x=await r.error.context.json();if(x&&x.error)t=x.error}catch(_){}fail('The '+m.name+' range could not be read: '+t);return}
       tp=Math.max(1,(r.data&&r.data.totalPages)||1);
-      for(const x of(r.data&&r.data.rows)||[]){const k=String(x.modelId).trim().toLowerCase();if(!k||seen.has(k))continue;seen.add(k);rows.push(x)}
+      for(const x of(r.data&&r.data.rows)||[]){const k=String(x.modelId).trim().toLowerCase();if(!k||seen.has(k)||muIron(x))continue;seen.add(k);rows.push(x)}
       if(f10&&rows.length>=10)break}
     const data=(f10?rows.slice(0,10):rows).map(x=>[x.modelId,x.ean,m.name,x.category,x.subcategory,x.description,x.notes,x.weight,x.height,x.width,x.depth,x.install,x.website,x.manual,x.pictures,muDocs(x)]);
     if(gone())return;
