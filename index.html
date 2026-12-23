@@ -215,7 +215,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 620</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 621</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -425,7 +425,7 @@ async function muRun(kind){const msg=$('#mumsg'),sel=$('#mum'),say=t=>{if(msg)ms
       if(!rs.length){say('There are no AEG models in RepairAbility yet, so there is nothing to export. To read the range from aeg.co.uk, click Copy AEG script and follow the steps, then Import the file it saves.');return}xpExport({head:MU_HEAD,rows:rs},m.name+' models');say(rs.length.toLocaleString()+' '+m.name+' models exported.');return}
     await impOpen('model');if(IMPS)IMPS.first10=f10;say('Choose the AEG file made by the aeg-export.js script (run it on www.aeg.co.uk). New models are added and existing ones updated.');return}
   if(kind==='export'&&muNoExp(m)){say('No export file is needed for '+m.name+'. Use Import.');return}
-  const mkey=String(m.name||'').trim().toLowerCase(),CATF=MU_CATF[mkey]||(MU_SITE.includes(mkey)?'site-catalogue':'hisense-catalogue');
+  const mkey=String(m.name||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),CATF=MU_CATF[mkey]||(MU_SITE.includes(mkey)?'site-catalogue':'hisense-catalogue');
   if(mkey!=='hisense'&&mkey!=='aga'&&mkey!=='amica'&&!MU_SITE.includes(mkey)){say('This capability is not yet implemented for '+m.name+'.');return}
   if(!(typeof SB!=='undefined'&&SB)){say('Importing and exporting '+m.name+' models needs the online (Supabase) version of the app.');return}
   let S0=null;if(kind==='import'){await impOpen('model',true);S0=IMPS;if(!S0||!S0.cols)return;S0.stage='read';S0.prog='Reading the '+m.name+' range…';impDraw()}
@@ -1589,8 +1589,18 @@ function jobWizard(){const f=$('#frm');if(!f)return;
     if(k==='mfr'){const ms=[...D.manufacturers].filter(m=>m&&m.name).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));
       P.mfr.innerHTML=hd('Who made it?','Pick the manufacturer'+(cat()?' of the '+esc((sub()||cat()).toLowerCase()):'')+'. Use the box to narrow the list.')+'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="in" type="search" id="wzmq" placeholder="Search manufacturers…" autocomplete="off" aria-label="Search manufacturers" style="max-width:280px"><span style="color:var(--mute);font-size:13px">Not listed? </span><input class="in" id="wzmo" placeholder="Type the manufacturer" autocomplete="off" style="max-width:200px" aria-label="Manufacturer not in the list"><button type="button" class="btn ghost" id="wzmg">Use this</button></div><div style="overflow:auto;flex:1 1 auto;min-height:0"><div class="tiles" id="wzmt">'+ms.map(m=>'<button type="button" class="tile mf" data-m="'+esc(m.id)+'" data-n="'+esc(String(m.name).toLowerCase())+'"><span class="lg">'+(typeof m.logo==='string'&&m.logo?'<img loading="lazy" src="'+esc(m.logo)+'" alt="">':'<span class="nm">'+esc(m.name)+'</span>')+'</span>'+(typeof m.logo==='string'&&m.logo?'<span class="nm">'+esc(m.name)+'</span>':'')+'</button>').join('')+'</div></div>';
       const setM=n=>{if(val('applMfrText').toLowerCase()!==String(n).toLowerCase()){setText('applModelText','');st.nm=false}setText('applMfrText',n);go('mdl')};
-      P.mfr.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setM(D.manufacturers.find(x=>x.id===b.dataset.m).name));
-      const mq=P.mfr.querySelector('#wzmq');mq.oninput=()=>{const t=mq.value.trim().toLowerCase();P.mfr.querySelectorAll('[data-m]').forEach(b=>{b.style.display=!t||b.dataset.n.includes(t)?'':'none'})};
+      const tileH=m=>'<button type="button" class="tile mf" data-m="'+esc(m.id)+'" data-n="'+esc(String(m.name).toLowerCase())+'"><span class="lg">'+(typeof m.logo==='string'&&m.logo?'<img loading="lazy" src="'+esc(m.logo)+'" alt="">':'<span class="nm">'+esc(m.name)+'</span>')+'</span>'+(typeof m.logo==='string'&&m.logo?'<span class="nm">'+esc(m.name)+'</span>':'')+'</button>';
+      const mt=P.mfr.querySelector('#wzmt');mt.onclick=e=>{const b=e.target.closest('[data-m]');if(b)setM(D.manufacturers.find(x=>x.id===b.dataset.m).name)};
+      const mq=P.mfr.querySelector('#wzmq');let more=null,showAll=false;
+      /* narrow the list to the makes that have models of this type, most models first; the rest stay one click (or one search) away */
+      const note=document.createElement('p');note.className='qs';note.style.cssText='margin:8px 0 0;display:none';mt.parentNode.insertBefore(note,mt);
+      const moreB=document.createElement('button');moreB.type='button';moreB.className='btn ghost';moreB.style.cssText='margin:12px 0;display:none';mt.parentNode.appendChild(moreB);
+      const filt=()=>{const t=mq.value.trim().toLowerCase();if(t&&more&&!showAll)expand();mt.querySelectorAll('[data-m]').forEach(b=>{b.style.display=!t||b.dataset.n.includes(t)?'':'none'})};
+      const expand=()=>{if(!more||showAll)return;showAll=true;mt.insertAdjacentHTML('beforeend',more.map(tileH).join(''));moreB.style.display='none';note.textContent='Showing every manufacturer.'};
+      moreB.onclick=()=>{expand();filt()};
+      mq.oninput=filt;
+      if(cat()&&typeof mlCounts==='function')mlCounts().then(rows=>{if(st.k!=='mfr'||!(rows&&rows.length))return;const want=sub()||cat(),use=rows.filter(r=>sub()?(r.category===cat()&&r.subcategory===sub()):r.category===cat()),cnt=new Map();use.forEach(r=>cnt.set(r.manufacturer,(cnt.get(r.manufacturer)||0)+(+r.n||0)));const rel=ms.filter(m=>cnt.has(m.id)).sort((x,y)=>cnt.get(y.id)-cnt.get(x.id)||String(x.name).localeCompare(String(y.name))),rest=ms.filter(m=>!cnt.has(m.id));if(!rel.length||!rest.length)return;
+        mt.innerHTML=rel.map(tileH).join('');more=rest;showAll=false;note.style.display='';note.textContent='These makes have '+want.toLowerCase()+' models in our list, the most common first.';moreB.style.display='';moreB.textContent='Show all '+ms.length+' manufacturers';filt()}).catch(()=>{});
       const go2=()=>{const t=P.mfr.querySelector('#wzmo').value.trim();if(!t)return;const m=applMfrOf(t);setM(m?m.name:t)};
       P.mfr.querySelector('#wzmg').onclick=go2;P.mfr.querySelector('#wzmo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go2()}};
       setTimeout(()=>{try{mq.focus()}catch(x){}},30)}
