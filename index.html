@@ -215,7 +215,7 @@ label.hlst .in{border-color:var(--brand);font-weight:600}
   <nav id="nav"></nav>
   <div class="side-foot" id="who" style="margin-top:auto;padding-bottom:0"></div>
   <div class="side-foot" style="margin-top:0"><span id="storetxt">Data is saved in this browser.</span></div>
-  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 646</span></div>
+  <div class="side-foot" style="margin-top:0;padding-top:0;opacity:.75"><span id="appver">Version 647</span></div>
 </aside>
 <main id="main"></main>
 </div>
@@ -1164,14 +1164,14 @@ function manufacturerView(){const l=[...D.manufacturers].sort((a,b)=>String(a.na
 /* ---- Appliance tab on a job: brand, then model (or typed text), then serial number ---- */
 const APPL_ALERT_TO='paul.lucas@outlook.com';
 /* The full models list is not loaded at start-up. These helpers fetch only what is needed, from the server. */
-let MCH=false;const ML={by:new Map(),mf:new Map(),pend:new Set(),nm:new Set(),gone:new Set(),cnt:null,cntT:0,cntBusy:0};
+let MCH=false;const ML={by:new Map(),mf:new Map(),pend:new Set(),nm:new Set(),gone:new Set(),cnt:(()=>{try{const c=JSON.parse(localStorage.getItem('ra_mcnt')||'null');return Array.isArray(c)&&c.length?c:null}catch(_){return null}})(),cntT:0,cntBusy:0};
 const mlRow=r=>({id:r.id,manufacturer:r.manufacturer,modelId:r.modelId||'',ean:r.ean||'',description:r.description||'',category:r.category||'',subcategory:r.subcategory||''});
 async function mlRpc(a){const r=await SB.rpc('ra_models_lite',{p_q:a.q||'',p_mfr:a.mfr||'',p_cat:a.cat||'',p_sub:a.sub||'',p_off:a.off||0,p_lim:a.lim||100});if(r.error)throw r.error;const rows=(r.data||[]).map(mlRow);rows.forEach(x=>ML.by.set(x.id,x));return{total:r.data&&r.data.length?+r.data[0].total:0,rows}}
 const mlById=id=>D.models.find(x=>x.id===id)||ML.by.get(id)||null;
 const mlName=v=>{const m=mlById(v);if(m)return m.modelId;if(ML.gone.has(v)||!(typeof SB!=='undefined'&&SB))return'(deleted)';if(!ML.nm.has(v)){ML.nm.add(v);mlGet(v).then(x=>{if(!x)ML.gone.add(v);if(!document.querySelector('dialog[open]'))render()}).catch(()=>{})}return'…'};
 async function mlGet(id){const k=mlById(id);if(k)return k;const r=await SB.from('docs').select('id,data').eq('coll','models').eq('id',id).maybeSingle();if(r.error||!r.data)return null;const d=r.data.data||{},x=mlRow({id,manufacturer:d.manufacturer,modelId:d.modelId,ean:d.ean,description:d.description,category:d.category,subcategory:d.subcategory});ML.by.set(id,x);return x}
 async function mlOfMfr(mid){if(ML.mf.has(mid))return ML.mf.get(mid);const{rows}=await mlRpc({mfr:mid,lim:5000});ML.mf.set(mid,rows);return rows}
-async function mlCounts(force){if(!force&&ML.cnt&&Date.now()-ML.cntT<30000)return ML.cnt;if(!(typeof SB!=='undefined'&&SB))return ML.cnt;const r=await SB.rpc('ra_model_counts');if(!r.error){ML.cnt=r.data||[];ML.cntT=Date.now()}return ML.cnt}
+async function mlCounts(force){if(!force&&ML.cnt&&Date.now()-ML.cntT<30000)return ML.cnt;if(!(typeof SB!=='undefined'&&SB))return ML.cnt;const r=await SB.rpc('ra_model_counts');if(!r.error){ML.cnt=r.data||[];ML.cntT=Date.now();try{localStorage.setItem('ra_mcnt',JSON.stringify(ML.cnt))}catch(_){}}return ML.cnt}
 function mlKick(){if(ML.cntBusy||(ML.cnt&&Date.now()-ML.cntT<30000))return;ML.cntBusy=1;mlCounts(true).catch(()=>{}).finally(()=>{ML.cntBusy=0;mfRelabel();if(!document.querySelector('dialog[open]'))render()})}
 async function mlRecat(oc,nc,os,ns){try{const r=await SB.rpc('ra_models_recat',{p_oc:oc,p_nc:nc,p_os:os==null?null:os,p_ns:ns==null?null:ns});if(r.error)throw r.error;ML.cnt=null}catch(e){toast('The models using this category could not be updated to the new name')}}
 async function mlFind(mf,mid){const r=await SB.from('docs').select('id').eq('coll','models').eq('data->>manufacturer',mf).ilike('data->>modelId',String(mid).replace(/[\\%_]/g,'\\$&')).limit(1);return r.data&&r.data[0]?r.data[0].id:''}
